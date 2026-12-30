@@ -1,20 +1,11 @@
-/* Keeps the Scimago list current. Only scimagojr.com is contacted, and nothing about your browsing is sent. */
+/* Keeps the Scimago list current. Scimago refuses background requests, so this runs on its own page while you have it open. */
 "use strict";
 var EJBSync = (() => {
   const SITE = "https://www.scimagojr.com/journalrank.php";
-  const DAY = 864e5;
+  const when = t => new Date(t).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
 
-  async function get(url, ms) {
-    let r;
-    try { r = await fetch(url, { credentials: "include", cache: "no-store", signal: AbortSignal.timeout(ms) }); }
-    catch (e) { throw new Error("Scimago could not be reached."); }
-    if (!r.ok) throw new Error(`Scimago refused the request (code ${r.status}).`);
-    return r.text();
-  }
-
-  /* Reads the ranking page: the year, the Scopus date and each journal's id, name and SJR. */
-  function readPage(html) {
-    const doc = new DOMParser().parseFromString(html, "text/html");
+  /* Reads a ranking page: the year, the Scopus date and each journal's id and SJR. */
+  function readPage(doc) {
     const text = doc.body ? doc.body.textContent : "";
     const year = (text.match(/Total Docs\.\s*\((\d{4})\)/) || [])[1];
     const asof = (text.match(/data as of\s+([A-Z][a-z]+ \d{4})/) || [])[1] || "";
@@ -23,37 +14,35 @@ var EJBSync = (() => {
       const a = tr.querySelector('a[href*="tip=sid"]');
       const id = a && (a.getAttribute("href").match(/[?&]q=(\d+)/) || [])[1];
       const sjr = [...tr.cells].map(c => c.textContent.trim().match(/^([\d.,]+)\s*Q[1-4]$/)).find(Boolean);
-      if (id && sjr) rows.push({ id, t: a.textContent.trim(), s: Number(sjr[1].replace(/,/g, "")) });
+      if (id && sjr) rows.push({ id, s: Number(sjr[1].replace(/,/g, "")) });
     }
-    if (!year || rows.length < 10) throw new Error("Scimago's page could not be read. It may be asking for a browser check, so open the site once and try again.");
-    return { year: Number(year), asof, rows };
+    return year && rows.length ? { year: Number(year), asof, rows } : null;
   }
 
+  /* Null when the page shows an older year than the stored list, which says nothing about being current. */
   function compare(page, scimago) {
+    const had = scimago.year || 0;
+    if (page.year < had) return null;
     const mine = new Map(scimago.rows.map(j => [j.id, j.s]));
     const differ = page.rows.filter(r => mine.get(r.id) == null || Math.abs(mine.get(r.id) - r.s) > 0.0006).length;
-    const state = page.year > (scimago.year || 0) ? "newer" : page.year === scimago.year && differ ? "revised" : "current";
-    return { state, year: page.year, had: scimago.year, asof: page.asof, compared: page.rows.length, differ };
+    return { state: page.year > had ? "newer" : differ ? "revised" : "current", year: page.year, had, asof: page.asof, compared: page.rows.length, differ, at: Date.now() };
   }
 
-  async function check() {
-    const { scimago } = await browser.storage.local.get("scimago");
-    if (!scimago) return null;
-    let c;
-    try { c = compare(readPage(await get(SITE + "?category=2002", 30000)), scimago); }
-    catch (e) { c = { state: "failed", error: e.message }; }
-    c.at = Date.now();
-    await browser.storage.local.set({ check: c });
-    return c;
+  /* Called in the background with what the open Scimago page shows. */
+  async function check(page) {
+    const mine = await EJBData.scimago(), c = mine && page && compare(page, mine);
+    if (c) await browser.storage.local.set({ check: c });
+    return c || null;
   }
 
-  /* Once a week, or the next day after a failed try. */
-  let checking = null;
-  function checkIfDue() {
-    if (!checking) checking = browser.storage.local.get("check").then(({ check: c }) => {
-      if (!c || Date.now() - c.at > (c.state === "failed" ? DAY : 7 * DAY)) return check();
-    }).catch(e => console.error("Econ Journal Badge:", e)).finally(() => { setTimeout(() => { checking = null; }, 60000); });
-    return checking;
+  const needsLook = c => !!c && (c.state === "newer" || c.state === "revised");
+  /* Scimago publishes each year's ranking in the spring after next New Year. By June it should be out. */
+  const overdue = year => !!year && Date.now() > Date.UTC(year + 2, 5, 1);
+  function describe(c) {
+    if (!c || c.state === "failed") return "";
+    if (c.state === "newer") return `Scimago has published ${c.year} data. Your list is from ${c.had || "an unknown year"}.`;
+    if (c.state === "revised") return `${c.differ} of the ${c.compared} journals checked differ from your list. Update to get the revised values.`;
+    return `Up to date. All ${c.compared} journals on the page checked matched Scimago on ${when(c.at)}${c.asof ? " (Scopus data as of " + c.asof + ")" : ""}.`;
   }
 
   function changes(old, now) {
@@ -65,19 +54,24 @@ var EJBSync = (() => {
   }
 
   async function store(d) {
-    const { scimago: old, changes: before } = await browser.storage.local.get(["scimago", "changes"]);
-    await browser.storage.local.set({ scimago: d, changes: changes(old, d) || before || null });
-    await check();
+    const old = await EJBData.scimago();
+    if (old && old.year && d.year < old.year) throw new Error("That file is older than the list you have.");
+    await browser.storage.local.set({ scimago: { ...d, at: Date.now() }, changes: changes(old, d), check: null });
   }
 
-  async function update() {
-    const text = await get(SITE + "?out=xls", 180000);
-    if (/^\s*</.test(text)) throw new Error("Scimago sent a web page instead of the file. Download the CSV from the site and choose it here. Your current data is unchanged.");
+  /* Only called on Scimago's page. content.fetch sends the request the way the page itself would. */
+  async function download() {
+    const byHand = "Click Download data on this page, then choose that file on the extension's data page. Your current list is unchanged.";
+    let text;
+    try {
+      const r = await (typeof content !== "undefined" && content.fetch ? content.fetch(SITE + "?out=xls") : fetch(SITE + "?out=xls"));
+      if (!r.ok) throw new Error();
+      text = await r.text();
+    } catch (e) { throw new Error("Scimago refused the download. " + byHand); }
+    if (/^\s*</.test(text)) throw new Error("Scimago did not send the file. " + byHand);
     const d = EJB.parseScimago(EJB.parseCSV(text));
-    const { scimago: old } = await browser.storage.local.get("scimago");
-    if (d.rows.length < 10000 || (old && old.year && d.year < old.year)) throw new Error("The file from Scimago looks incomplete, so your current data was kept.");
-    await store(d);
-    return d.rows.length;
+    if (d.rows.length < 10000) throw new Error("The file looks incomplete. " + byHand);
+    return d;
   }
-  return { check, checkIfDue, update, store, readPage, compare, changes };
+  return { SITE, readPage, compare, check, needsLook, overdue, describe, store, download, changes };
 })();

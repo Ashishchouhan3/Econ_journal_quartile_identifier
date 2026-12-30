@@ -1,11 +1,11 @@
 {
   "manifest_version": 2,
   "name": "Econ Journal Badge",
-  "version": "1.1.0",
-  "description": "Shows the economics quartile, SJR and ABDC rank of each journal on Google Scholar, with more metrics behind a + button.",
+  "version": "1.2.0",
+  "description": "Shows the economics quartile, SJR and ABDC rank of each journal on Google Scholar. Nothing to download or set up.",
   "icons": { "48": "icons/icon.svg", "96": "icons/icon.svg" },
-  "permissions": ["storage", "unlimitedStorage", "https://www.scimagojr.com/*"],
-  "background": { "scripts": ["core.js", "sync.js", "background.js"], "persistent": false },
+  "permissions": ["storage", "unlimitedStorage", "https://abdc.edu.au/*"],
+  "background": { "scripts": ["core.js", "sync.js", "xlsx.js", "data.js", "crossref.js", "background.js"], "persistent": false },
   "content_scripts": [
     {
       "matches": [
@@ -25,6 +25,12 @@
       "js": ["badge.js", "content.js"],
       "css": ["badge.css"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://www.scimagojr.com/journalrank.php*"],
+      "js": ["core.js", "sync.js", "scimago.js"],
+      "css": ["badge.css"],
+      "run_at": "document_idle"
     }
   ],
   "browser_action": { "default_title": "Econ Journal Badge", "default_icon": "icons/icon.svg", "default_popup": "popup.html" },
@@ -33,7 +39,7 @@
     "gecko": {
       "id": "econ-journal-badge@local.extension",
       "strict_min_version": "140.0",
-      "data_collection_permissions": { "required": ["none"] }
+      "data_collection_permissions": { "required": ["websiteContent"] }
     }
   }
 }

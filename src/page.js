@@ -4,36 +4,27 @@ let ix = null, shown = 100, sortKey = "s";
 
 function say(t, bad) { $("msg").textContent = t; $("msg").className = bad ? "bad" : ""; }
 async function load() {
-  const s = await browser.storage.local.get(["scimago", "abdc", "check", "changes"]);
-  status(s);
-  if (s.scimago) $("sst").textContent = `${num(s.scimago.rows.length, 0)} journals${s.scimago.year ? ", " + s.scimago.year + " data" : ""}`
-    + (s.scimago.rows.length < 10000 ? ". This looks like a filtered list. Shortened names on Scholar may be matched to the wrong journal, so load the full list if you can." : "");
-  if (s.abdc) $("ast").textContent = `${num(s.abdc.rows.length, 0)} journals${s.abdc.year ? ", " + s.abdc.year + " list" : ""}`;
-  $("browse").hidden = !s.scimago && !s.abdc;
+  const s = await browser.storage.local.get(["abdc", "abdcTry", "check", "changes"]), sc = await EJBData.scimago();
+  const c = s.check, late = EJBSync.overdue(sc && sc.year);
+  $("sst").textContent = sc ? `${num(sc.rows.length, 0)} journals, ${sc.year} data` : "Not loaded";
+  $("chk").className = EJBSync.needsLook(c) || late ? "warn" : "";
+  $("chk").textContent = EJBSync.describe(c) || (late ? `The ${sc.year + 1} ranking should be out. It arrives with the next version of this extension, or click Check on Scimago to get it now.` : "");
+  const t = s.abdcTry;
+  $("ast").textContent = s.abdc ? `${num(s.abdc.rows.length, 0)} journals${s.abdc.year ? ", " + s.abdc.year + " list" : ""}` : t && t.error ? `Could not be fetched. ${t.error} You can add the file by hand below.` : "Fetching from abdc.edu.au";
+  $("abd").hidden = !!s.abdc || !(t && t.error);
+  const ch = s.changes, d = $("chg");
+  d.hidden = !ch;
+  if (ch) {
+    d.querySelector("summary").textContent = `${ch.list.length} ${ch.list.length === 1 ? "journal" : "journals"} changed quartile in Economics and Econometrics from ${ch.from} to ${ch.to}`;
+    d.querySelector("ul").replaceChildren(...ch.list.map(x => el("li", "", `${x.t}, ${x.a} to ${x.b}`)));
+  }
+  $("browse").hidden = !sc && !s.abdc;
   if ($("browse").hidden) return;
-  ix = EJB.buildIndex(s.scimago, s.abdc);
+  ix = EJB.buildIndex(sc, s.abdc);
   const names = [...new Set(ix.journals.flatMap(j => j.ca.map(c => c[0])))].sort(), keep = $("ff").value;
   $("ff").replaceChildren(new Option("All fields", ""), ...names.map(n => new Option(n, n)));
   $("ff").value = names.includes(keep) ? keep : names.includes(EJB.ECON) ? EJB.ECON : "";
   draw();
-}
-const when = t => new Date(t).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" });
-function status(s) {
-  const c = s.check, e = $("chk");
-  $("now").hidden = !s.scimago;
-  $("upd").textContent = s.scimago ? "Update from Scimago" : "Download from Scimago";
-  e.className = c && s.scimago && (c.state === "newer" || c.state === "revised") ? "warn" : "";
-  e.textContent = !s.scimago || !c ? "" :
-    c.state === "newer" ? `Scimago has published ${c.year} data. Your file is from ${c.had || "an unknown year"}.` :
-    c.state === "revised" ? `${c.differ} of the ${c.compared} journals checked differ from your file. Update to get the revised values.` :
-    c.state === "current" ? `Up to date. The top ${c.compared} journals in Economics and Econometrics matched Scimago on ${when(c.at)}${c.asof ? " (Scopus data as of " + c.asof + ")" : ""}.` :
-    `Could not check Scimago on ${when(c.at)}. ${c.error}`;
-  const ch = s.changes, d = $("chg");
-  d.hidden = !ch;
-  if (ch) {
-    d.querySelector("summary").textContent = `${ch.list.length} ${ch.list.length === 1 ? "journal" : "journals"} changed quartile in Economics and Econometrics${ch.from ? ` from ${ch.from} to ${ch.to}` : ""}`;
-    d.querySelector("ul").replaceChildren(...ch.list.map(x => el("li", "", `${x.t}, ${x.a} to ${x.b}`)));
-  }
 }
 function draw() {
   const f = $("ff").value, z = $("fz").value, a = $("fa").value, words = EJB.norm($("fq").value).split(" ").filter(Boolean);
@@ -50,13 +41,6 @@ function draw() {
   }));
   $("more").hidden = rows.length <= shown;
 }
-async function busy(text, job) {
-  $("upd").disabled = $("now").disabled = true;
-  say(text);
-  try { say(await job()); } catch (e) { say(e.message, true); }
-  await load();
-  $("upd").disabled = $("now").disabled = false;
-}
 async function take(input, key, parse) {
   const file = input.files[0];
   if (!file) return;
@@ -66,8 +50,17 @@ async function take(input, key, parse) {
   input.value = "";
 }
 $("sf").addEventListener("change", e => take(e.target, "scimago", async f => EJB.parseScimago(EJB.parseCSV(await f.text()))));
-$("upd").addEventListener("click", () => busy("Downloading the full list from Scimago. This can take a minute.", async () => { const n = await EJBSync.update(); return `Loaded ${num(n, 0)} journals. Reload any open Scholar tab to see them.`; }));
-$("now").addEventListener("click", () => busy("Checking Scimago", async () => { await EJBSync.check(); return ""; }));
+$("now").addEventListener("click", () => browser.tabs.create({ url: EJBSync.SITE + "?category=2002#econ-badge-check" }));
+$("abd").addEventListener("click", async () => { $("abd").disabled = true; await browser.runtime.sendMessage({ type: "abdc" }); $("abd").disabled = false; });
+async function names() {
+  const on = await EJBCrossref.allowed();
+  $("nst").textContent = on ? "On" : "Off. Shortened names show a ? with the possible journals.";
+  $("nam").textContent = on ? "Turn off" : "Turn on";
+}
+$("nam").addEventListener("click", async () => { await browser.storage.local.set({ exactOff: await EJBCrossref.allowed() }); names(); });
+names();
+/* The background or another tab may have loaded a new list. */
+browser.storage.onChanged.addListener(c => { if (c.scimago || c.abdc || c.abdcTry || c.check) load().catch(e => say(e.message, true)); });
 $("af").addEventListener("change", e => take(e.target, "abdc", async f => EJB.parseABDC(/\.csv$/i.test(f.name) ? EJB.parseCSV(await f.text()) : await EJBXlsx.newestSheet(await f.arrayBuffer()))));
 for (const id of ["fq", "ff", "fz", "fa"]) $(id).addEventListener("input", () => { shown = 100; draw(); });
 for (const b of document.querySelectorAll("th button")) b.addEventListener("click", () => { sortKey = b.dataset.k; draw(); });

@@ -2,6 +2,6 @@ build/
 node_modules/
 web-ext-artifacts/
 *.xpi
-*.csv
-*.xlsx
+/*.csv
+/*.xlsx
 .DS_Store

@@ -27,6 +27,7 @@ var EJBBadge = (() => {
       add("Documents" + (j.year ? " in " + j.year : ""), num(j.n, 0));
     }
     if (j.hasAbdc) add("ABDC" + (j.abdcYear ? " " + j.abdcYear : ""), j.ab ? j.ab + (j.fo ? ` (field code ${j.fo})` : "") : "Not listed");
+    add("ISSN", (j.is || []).map(i => i.slice(0, 4) + "-" + i.slice(4)).join(", "));
     add("Publisher", [j.p, j.co].filter(Boolean).join(", "));
     if (!j.only) add("Open access", j.oa ? "Yes" : "No");
     p.append(dl);
@@ -68,9 +69,9 @@ var EJBBadge = (() => {
   }
 
   function fromLookup(r) {
-    if (r.status === "none") { const w = el("div", "ejb"); w.append(el("span", "ejb-pill ejb-missing", "Not listed")); w.title = `"${r.venue}" is not in your Scimago or ABDC file`; return w; }
-    if (r.status === "exact") return badge(r.hits[0]);
-    if (r.status === "likely") return badge(r.hits[0], { likely: true, note: `Scholar shortened the name to "${r.venue}". This is the only listed journal that fits.` });
+    if (r.status === "none") { const w = el("div", "ejb"); w.append(el("span", "ejb-pill ejb-missing", r.full ? "Not listed \u00b7 " + r.full : "Not listed")); w.title = `"${r.venue}" is not in your Scimago or ABDC file`; return w; }
+    if (r.status === "exact") return badge(r.hits[0], { note: r.note });
+    if (r.status === "likely") return badge(r.hits[0], { likely: true, note: `Scholar shows the name as "${r.venue}". This is the only listed journal that fits.` });
     const w = el("div", "ejb"), b = el("button", "ejb-plus", "+");
     b.type = "button"; b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-label", "Show possible journals");
     let list = null;

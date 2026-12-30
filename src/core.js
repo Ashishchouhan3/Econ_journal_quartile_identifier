@@ -84,6 +84,21 @@
     return { year, rows: out };
   }
 
+  /* Compact form of the list, so it can ship inside the extension. */
+  function pack(d, at) {
+    const dict = () => { const m = new Map(); return { of: x => { if (!m.has(x)) m.set(x, m.size); return m.get(x); }, all: () => [...m.keys()] }; };
+    const C = dict(), P = dict(), N = dict();
+    const rows = d.rows.map(j => [j.id, j.t, j.is.join(" "), j.s, j.h, j.cd, j.n, P.of(j.p), N.of(j.co), j.oa ? 1 : 0, j.ca.flatMap(([c, q]) => [C.of(c), q ? Number(q[1]) : 0])]);
+    return { year: d.year, at, cats: C.all(), pubs: P.all(), countries: N.all(), rows };
+  }
+  function unpack(d) {
+    return { year: d.year, at: d.at, rows: d.rows.map(r => {
+      const ca = [];
+      for (let i = 0; i < r[10].length; i += 2) ca.push([d.cats[r[10][i]], r[10][i + 1] ? "Q" + r[10][i + 1] : ""]);
+      return { id: r[0], t: r[1], is: r[2] ? r[2].split(" ") : [], s: r[3], h: r[4], cd: r[5], n: r[6], p: d.pubs[r[7]], co: d.countries[r[8]], oa: !!r[9], ca };
+    }) };
+  }
+
   function parseABDC(rows) {
     const hi = rows.slice(0, 40).findIndex(r => r.some(x => /^journal title$/i.test(String(x || "").trim())));
     if (hi < 0) throw new Error("This does not look like the ABDC list. No Journal Title column was found.");
@@ -129,12 +144,20 @@
         journals.push(j); register(j);
       }
     }
+    /* Journals by the first letters of their words, for "Am J Agric Econ" and "AJAE". */
+    const byInitials = new Map();
+    for (const j of journals) {
+      j.w = words(norm(bare(j.t)));
+      if (j.w.length < 2) continue;
+      const k = j.w.map(w => w[0]).join("");
+      if (byInitials.has(k)) byInitials.get(k).push(j); else byInitials.set(k, [j]);
+    }
     /* Position by SJR inside every field. */
     const fields = new Map();
     for (const j of journals) { j.pos = {}; if (j.s != null) for (const [f] of j.ca) { if (!fields.has(f)) fields.set(f, []); fields.get(f).push(j); } }
     for (const [f, a] of fields) { a.sort((x, y) => y.s - x.s); a.forEach((j, i) => { j.pos[f] = [i && a[i - 1].s === j.s ? a[i - 1].pos[f][0] : i + 1, a.length]; }); }
     journals.forEach((j, i) => { j.k = i; });
-    return { journals, byName, names: [...byName.keys()].sort(), hasAbdc: !!(abdc && abdc.rows.length), year: scimago && scimago.year, abdcYear: abdc && abdc.year };
+    return { journals, byName, byInitials, names: [...byName.keys()].sort(), hasAbdc: !!(abdc && abdc.rows.length), year: scimago && scimago.year, abdcYear: abdc && abdc.year };
   }
 
   const rankFirst = (a, b) => {
@@ -159,6 +182,25 @@
     return v || null;
   }
 
+  const SMALL = new Set(["of", "the", "and", "in", "for", "on", "de", "des", "der", "la", "to", "a"]);
+  function words(key) { return key.split(" ").filter(w => w && !SMALL.has(w)); }
+  /* Every word must be the full word or a clear shortening of it, so that lookalike names are not matched. */
+  function abbreviated(index, key) {
+    const w = words(key);
+    if (w.length < 2) return [];
+    return (index.byInitials.get(w.map(x => x[0]).join("")) || []).filter(j => {
+      let short = false;
+      const ok = w.every((x, i) => {
+        const full = j.w[i];
+        if (x === full) return true;
+        if (!full.startsWith(x) || full.length - x.length < 2) return false;
+        if (x.length <= 5) short = true;
+        return true;
+      });
+      return ok && short;
+    });
+  }
+
   function lookup(index, venue) {
     const cut = /(\u2026|\.\.\.)/.test(venue);
     const start = /^\s*(\u2026|\.\.\.)/.test(venue), end = /(\u2026|\.\.\.)\s*$/.test(venue);
@@ -166,7 +208,10 @@
     if (!key) return { status: "none" };
     if (!cut) {
       const hit = index.byName.get(key);
-      if (!hit) return { status: "none" };
+      if (!hit) {
+        const a = abbreviated(index, key).sort(rankFirst);
+        return a.length ? { status: a.length === 1 ? "likely" : "many", hits: a, total: a.length } : { status: "none" };
+      }
       return hit.length === 1 ? { status: "exact", hits: hit } : { status: "many", hits: [...hit].sort(rankFirst), total: hit.length };
     }
     const found = new Set();
@@ -186,24 +231,47 @@
     return { status: hits.length === 1 ? "likely" : "many", hits, total: hits.length };
   }
 
+  /* Picks the journal from Crossref's answer. The title, the year and the visible part of the name must all agree. */
+  function fromWorks(index, q, items) {
+    const t = norm(String(q.title).replace(/\u2026|\.\.\./g, " "));
+    if (t.length < 12) return null;
+    const hits = lookup(index, q.venue).hits || [], found = new Map();
+    const plain = s => String(s || "").replace(/&amp;/g, "&");
+    const cut = q.venue.split(/\u2026|\.\.\./).map(norm).filter(Boolean);
+    for (const w of items || []) {
+      const wt = norm(plain((w.title || [])[0]).replace(/<[^>]*>/g, ""));
+      if (!(wt === t || (wt.length >= 12 && (wt.startsWith(t + " ") || t.startsWith(wt + " "))))) continue;
+      const y = ((w.issued || {})["date-parts"] || [[]])[0][0];
+      if (q.year && y && Math.abs(y - q.year) > 2) continue;
+      const names = (w["container-title"] || []).map(plain), is = issns((w.ISSN || []).join(" "));
+      const j = hits.find(h => h.is.some(i => is.includes(i))) || hits.find(h => names.some(n => norm(n) === norm(h.t)));
+      if (j) found.set(j.t, { j });
+      else for (const n of names) if (!index.byName.has(norm(n)) && cut.every(c => norm(n).includes(c))) { found.set(norm(n), { name: n }); break; }
+    }
+    return found.size === 1 ? [...found.values()][0] : null;
+  }
+
   function search(index, q, limit = 12) {
     const key = norm(q), is = issns(q)[0];
     if (is) return index.journals.filter(j => j.is.includes(is));
     if (key.length < 2) return [];
-    const words = key.split(" "), out = [];
+    const terms = key.split(" "), out = [];
+    if (terms.length === 1 && key.length <= 6) for (const j of index.byInitials.get(key) || []) out.push([1.5, j]);
+    if (terms.length > 1) for (const j of abbreviated(index, key)) out.push([1.5, j]);
+    const had = new Set(out.map(x => x[1]));
     for (const j of index.journals) {
       const n = " " + norm(j.t);
-      if (words.every(w => n.includes(" " + w))) out.push([n === " " + key ? 0 : n.startsWith(" " + key) ? 1 : 2, j]);
+      if (!had.has(j) && terms.every(w => n.includes(" " + w))) out.push([n === " " + key ? 0 : n.startsWith(" " + key) ? 1 : 2, j]);
     }
     return out.sort((a, b) => a[0] - b[0] || rankFirst(a[1], b[1])).slice(0, limit).map(x => x[1]);
   }
 
   /* What the badge needs to draw itself. */
   function view(index, j) {
-    return { t: j.t, id: j.id, s: j.s, h: j.h, cd: j.cd, n: j.n, p: j.p, co: j.co, oa: j.oa, ca: j.ca, pos: j.pos, ab: j.ab || "", fo: j.fo || "", only: !!j.only, head: headline(j), hasAbdc: index.hasAbdc, year: index.year, abdcYear: index.abdcYear };
+    return { t: j.t, is: j.is, id: j.id, s: j.s, h: j.h, cd: j.cd, n: j.n, p: j.p, co: j.co, oa: j.oa, ca: j.ca, pos: j.pos, ab: j.ab || "", fo: j.fo || "", only: !!j.only, head: headline(j), hasAbdc: index.hasAbdc, year: index.year, abdcYear: index.abdcYear };
   }
 
-  const api = { ECON, ECON_MISC, FINANCE, norm, parseCSV, parseScimago, parseABDC, headline, buildIndex, lookup, search, view, venueFromResult, venueFromProfile };
+  const api = { ECON, ECON_MISC, FINANCE, norm, parseCSV, parseScimago, parseABDC, headline, buildIndex, lookup, fromWorks, search, view, pack, unpack, venueFromResult, venueFromProfile };
   root.EJB = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);
