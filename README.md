@@ -1,6 +1,6 @@
 # Journal Quartile Rank
 
-See each journal's quartile **in your subject** while you search Google Scholar. For Firefox, Chrome, Edge and Brave.
+See each journal's quartile **in your subject** while you search Google Scholar. A free Firefox extension.
 
 Pick any of Scimago's subjects, and every result shows where its journal stands in it:
 
@@ -16,17 +16,10 @@ Press **+** for the quartile and position in every field, H-index, citations per
 
 ## Install
 
-**Firefox** (140 or later): open this page in Firefox, click **[Install for Firefox](../../releases/latest/download/journal-quartile-rank.xpi)** and accept the prompts. It updates itself.
+1. Open this page in Firefox (version 140 or later).
+2. Click **[Install the latest version](../../releases/latest/download/journal-quartile-rank.xpi)** and accept the prompts.
 
-**Chrome, Edge or Brave:**
-
-1. Download **[the Chrome version](../../releases/latest/download/journal-quartile-rank-chrome.zip)** and extract it to a folder you will keep.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose that folder.
-
-To update, replace the files in the folder and press the reload arrow on the extension's card.
-
-A page then opens where you **choose your subject**. That is the only step.
+A page then opens where you **choose your subject**. That is all, and it updates itself.
 
 ## What the tags mean
 

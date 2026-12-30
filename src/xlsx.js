@@ -1,5 +1,4 @@
-/* Reads the ABDC .xlsx in the browser, so no outside library is needed.
-   Works on the text of the XML, because Chrome's background part has no page to parse it with. */
+/* Reads the ABDC .xlsx in the browser, so no outside library is needed. */
 "use strict";
 var EJBXlsx = (() => {
   const decode = s => s.replace(/&(?:#x([0-9a-f]+)|#(\d+)|(amp|lt|gt|quot|apos));/gi, (m, h, d, n) =>

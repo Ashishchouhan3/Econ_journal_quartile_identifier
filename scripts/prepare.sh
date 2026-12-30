@@ -3,6 +3,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 shopt -s nullglob
+# Files from earlier versions that are no longer used.
+git rm -q --ignore-unmatch -- scripts/build-chrome.js scripts/chrome-store.md src/compat.js src/icons/16.png src/icons/32.png src/icons/48.png src/icons/128.png
+git diff --cached --quiet || git commit -q -m "Remove files no longer used"
 for f in *.csv; do
   if ! head -c 400 "$f" | grep -qi sourceid; then echo "::error::$f is not the Scimago file. Only the Scimago list may be added here."; exit 1; fi
   node scripts/build-data.js "$f"

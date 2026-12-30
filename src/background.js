@@ -1,5 +1,5 @@
 "use strict";
-const toolbar = browser.action || browser.browserAction;
+const toolbar = browser.browserAction;
 let ready = null;
 function getIndex() {
   if (!ready) ready = Promise.all([EJBData.scimago(), EJBData.abdc(), EJBData.subject()]).then(([s, a, f]) => (s || a ? EJB.buildIndex(s, a, f) : null))
