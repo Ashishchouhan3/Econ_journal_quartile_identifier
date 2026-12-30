@@ -28,11 +28,12 @@ browser.runtime.onMessage.addListener(async m => {
   if (m.type === "abdc") { await EJBData.abdcIfDue(true); return true; }
   const ix = await getIndex();
   if (!ix) return { empty: true };
+  const learned = await EJBCrossref.codes();
   if (m.type === "lookup") return { exactNames: await EJBCrossref.allowed(), results: m.lines.map(({ text, profile, url }) => {
     const venue = profile ? EJB.venueFromProfile(text) : EJB.venueFromResult(text);
     if (!venue) return null;
-    const r = EJB.withUrl(EJB.lookup(ix, venue), url);
-    return { venue, by: r.by, status: r.status, total: r.total || 0, hits: (r.hits || []).slice(0, 8).map(j => EJB.view(ix, j)) };
+    const r = EJB.byPublisher(EJB.withUrl(ix, EJB.lookup(ix, venue), url, venue, learned), text);
+    return { venue, by: r.by, fits: r.fits || 0, status: r.status, total: r.total || 0, hits: (r.hits || []).slice(0, 8).map(j => EJB.view(ix, j)) };
   }) };
   if (m.type === "resolve") {
     const r = await EJBCrossref.resolve(ix, m.q);

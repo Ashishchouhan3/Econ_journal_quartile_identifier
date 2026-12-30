@@ -17,15 +17,17 @@
     }
     return out;
   }
+  const NOT_A_JOURNAL = /ssrn|arxiv|nber|national bureau|working paper|discussion paper|available at|thesis|dissertation|repec|mimeo|preprint|\bbooks?\b/i;
   const WHY = { busy: "Crossref did not answer. Reload the page to try again.", none: "Crossref could not confirm which journal this is.", off: "" };
   async function nameIt(it, r, node) {
     const years = it.text.match(/\b(1[89]|20)\d{2}\b/g);
     let a;
-    try { a = await browser.runtime.sendMessage({ type: "resolve", q: { venue: r.venue, title: it.title, url: it.url, year: years ? Number(years[years.length - 1]) : null } }); }
+    try { a = await browser.runtime.sendMessage({ type: "resolve", q: { venue: r.venue, title: it.title, url: it.url, unlisted: r.status === "none", year: years ? Number(years[years.length - 1]) : null } }); }
     catch (e) { console.error("Econ Journal Badge:", e); }
     a = a || { fail: "busy" };
+    if (r.status === "none" && !a.j) return;
     if (!node.isConnected) return;
-    node.replaceWith(EJBBadge.fromLookup(a.j ? { status: "exact", hits: [a.j], note: "Scholar shortened this name. Crossref confirmed the journal." } : a.name ? { status: "none", venue: a.name, full: a.name } : { ...r, why: WHY[a.fail] }));
+    node.replaceWith(EJBBadge.fromLookup(a.j ? { status: "exact", hits: [a.j], note: r.status === "none" ? `Scholar writes the name as "${r.venue}". Crossref confirmed the journal.` : "Scholar shortened this name. Crossref confirmed the journal." } : a.name ? { status: "none", venue: a.name, full: a.name } : r.fits === 1 ? { ...r, status: "likely", hits: r.hits.slice(0, 1) } : { ...r, why: WHY[a.fail] }));
   }
   async function run() {
     if (running) { again = true; return; }
@@ -48,9 +50,16 @@
         seen.add(it.e);
         const f = r.results[i];
         if (!f) return;
+        if (f.status === "none" && r.exactNames && (it.title || it.url) && !NOT_A_JOURNAL.test(f.venue)) {
+          const node = EJBBadge.fromLookup(f);
+          it.e.after(node);
+          nameIt(it, f, node);
+          return;
+        }
         const ask = f.status === "many" && r.exactNames && (it.title || it.url);
-        if (f.by === "link") f.note = "Scholar shortened this name. The ISSN in the paper's link confirmed the journal.";
-        const node = ask ? EJBBadge.waiting() : EJBBadge.fromLookup(f);
+        if (f.by === "link") f.note = "Identified from the paper's link.";
+        const guess = f.fits === 1 ? { ...f, status: "likely", hits: f.hits.slice(0, 1) } : f;
+        const node = ask ? EJBBadge.waiting() : EJBBadge.fromLookup(guess);
         it.e.after(node);
         if (ask) nameIt(it, f, node);
       });

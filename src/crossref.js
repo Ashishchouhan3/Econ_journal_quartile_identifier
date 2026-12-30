@@ -19,6 +19,19 @@ var EJBCrossref = (() => {
     await browser.storage.local.set({ journalNames: [...c] });
   }
 
+  /* Journal codes found in the DOIs of confirmed papers, so the next paper from that journal needs no request. */
+  let known = null;
+  function codes() {
+    if (!known) known = browser.storage.local.get("journalCodes").then(s => new Map(s.journalCodes || []));
+    return known;
+  }
+  async function learn(doi, title) {
+    const code = EJB.codeFromDoi(doi), k = await codes();
+    if (!code || k.get(code) === title) return;
+    k.set(code, title);
+    await browser.storage.local.set({ journalCodes: [...k] });
+  }
+
   /* One request at a time, at most one a second. Tries again when Crossref is busy or slow. */
   function ask(params) {
     const job = line.then(async () => {
@@ -55,15 +68,17 @@ var EJBCrossref = (() => {
     if (!c.has(key)) {
       if (!(await allowed())) return { fail: "off" };
       try {
+        if (q.unlisted) await wait(1500);
         const w = doi ? await byDoi(doi).catch(() => null) : await wait(400);
         const f = (w && EJB.fromWorks(ix, { ...q, sure: true }, [w])) || (q.title && EJB.fromWorks(ix, q, await ask({ "query.bibliographic": q.title, rows: "5" })));
+        if (f && f.j) await learn(f.doi, f.j.t);
         await remember(key, f ? (f.j ? f.j.t : f.name) : "");
       } catch (e) { console.warn("Econ Journal Badge:", e.message); return { fail: "busy" }; }
     }
     const full = c.get(key);
     if (!full) return { fail: "none" };
-    const j = (EJB.lookup(ix, q.venue).hits || []).find(x => x.t === full);
+    const j = (ix.byName.get(EJB.norm(full)) || []).find(x => x.t === full);
     return j ? { j } : { name: full };
   }
-  return { allowed, resolve };
+  return { allowed, codes, resolve };
 })();

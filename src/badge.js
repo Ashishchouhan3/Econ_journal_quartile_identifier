@@ -71,7 +71,7 @@ var EJBBadge = (() => {
   function fromLookup(r) {
     if (r.status === "none") { const w = el("div", "ejb"); w.append(el("span", "ejb-pill ejb-missing", r.full ? "Not listed \u00b7 " + r.full : "Not listed")); w.title = `"${r.venue}" is not in your Scimago or ABDC file`; return w; }
     if (r.status === "exact") return badge(r.hits[0], { note: r.note });
-    if (r.status === "likely") return badge(r.hits[0], { likely: true, note: `Scholar shows the name as "${r.venue}". This is the only listed journal that fits.` });
+    if (r.status === "likely") return badge(r.hits[0], { likely: true, note: `Scholar shows the name as "${r.venue}". ${r.fits === 1 ? "This is the only one that also fits the publisher." : "This is the only listed journal that fits."}` });
     const w = el("div", "ejb"), b = el("button", "ejb-plus", "+");
     b.type = "button"; b.setAttribute("aria-expanded", "false"); b.setAttribute("aria-label", "Show possible journals");
     let list = null;

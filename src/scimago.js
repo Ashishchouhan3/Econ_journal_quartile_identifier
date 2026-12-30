@@ -21,7 +21,6 @@
     } catch (e) { show(e.message); }
   }
   try {
-    if (want === "#econ-badge-update") return await update();
     const c = await check();
     if (c && EJBSync.needsLook(c)) show(EJBSync.describe(c), true);
     else if (want === "#econ-badge-check") show(c ? EJBSync.describe(c) : "This page could not be compared with your list.");

@@ -11,6 +11,11 @@ if [ -z "${AMO_JWT_ISSUER:-}" ] || [ -z "${AMO_JWT_SECRET:-}" ]; then
   echo "::warning::Not released. Add the AMO_JWT_ISSUER and AMO_JWT_SECRET secrets, then run this workflow again."
   exit 0
 fi
+# Only the signing command below gets the keys. Nothing else that runs here can read them.
+ISSUER=$AMO_JWT_ISSUER SECRET=$AMO_JWT_SECRET
+unset AMO_JWT_ISSUER AMO_JWT_SECRET
+WEB_EXT="env -u GH_TOKEN npx --yes web-ext@10.10.0"
+
 if gh release view "v$VERSION" >/dev/null 2>&1; then
   echo "::notice::Version $VERSION is already released. Raise the version in src/manifest.json to release again."
   exit 0
@@ -22,9 +27,9 @@ URL="$BASE/latest/download/updates.json" node -e '
   m.browser_specific_settings.gecko.update_url = process.env.URL;
   fs.writeFileSync(f, JSON.stringify(m, null, 2));'
 
-npx --yes web-ext@10 lint --self-hosted --source-dir build/src
-WEB_EXT_API_KEY="$AMO_JWT_ISSUER" WEB_EXT_API_SECRET="$AMO_JWT_SECRET" \
-  npx --yes web-ext@10 sign --channel unlisted --source-dir build/src --artifacts-dir build/signed --approval-timeout 1200000
+$WEB_EXT lint --self-hosted --source-dir build/src
+WEB_EXT_API_KEY="$ISSUER" WEB_EXT_API_SECRET="$SECRET" \
+  $WEB_EXT sign --channel unlisted --source-dir build/src --artifacts-dir build/signed --approval-timeout 1200000
 mv build/signed/*.xpi build/econ-journal-badge.xpi
 
 HASH=$(sha256sum build/econ-journal-badge.xpi | cut -d" " -f1)

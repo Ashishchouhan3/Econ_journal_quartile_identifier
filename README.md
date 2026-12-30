@@ -37,13 +37,13 @@ Click the toolbar icon and type a name, an abbreviation (`J Dev Econ`), initials
 ## Common questions
 
 **Scholar cuts off journal names. How are they identified?**
-From the ISSN or DOI in the paper's link where there is one, otherwise by finding the paper on [Crossref](https://www.crossref.org). This can take a few seconds.
+From the ISSN, DOI or journal code in the paper's link, checked against the ISSNs in Scimago and ABDC. If the link does not settle it, the paper is looked up on [Crossref](https://www.crossref.org), which can take a few seconds. Journals confirmed once are recognized at once afterwards.
 
 **How current are the rankings?**
 A new Scimago year arrives as an update to the extension. A red **!** on the toolbar icon means a newer ranking is out or due. The ABDC list is checked every 30 days.
 
 **What leaves my computer?**
-When a name is cut short, the paper's DOI or title goes to Crossref. You can turn this off on the data page. The ABDC list is fetched from abdc.edu.au, and updates come from GitHub. Nothing is sent to the author.
+When a name is cut short or not recognized, the paper's DOI or title goes to Crossref. You can turn this off on the data page. The ABDC list is fetched from abdc.edu.au, and updates come from GitHub. Nothing is sent to the author.
 
 **A badge is wrong or missing.**
 Please open an [issue](../../issues) with the line as Scholar shows it.
