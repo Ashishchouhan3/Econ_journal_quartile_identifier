@@ -1,0 +1,13 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Econ Journal Badge</title><link rel="stylesheet" href="badge.css"><link rel="stylesheet" href="page.css"></head>
+<body><main><h1>Econ Journal Badge</h1>
+<section class="files"><h2>Journal data</h2>
+<div class="file"><div><strong>Scimago</strong><p id="sst">Not loaded</p><p id="chk"></p><p>If the download is blocked, <a href="https://www.scimagojr.com/journalrank.php" target="_blank" rel="noopener">open Scimago</a>, click Download data with all subject areas selected, and choose that file here.</p></div><div class="acts"><button id="upd" type="button">Download from Scimago</button><button id="now" type="button" hidden>Check now</button><label class="btn">Choose CSV<input id="sf" type="file" accept=".csv,text/csv"></label></div></div>
+<details id="chg" hidden><summary></summary><ul></ul></details>
+<div class="file"><div><strong>ABDC</strong> (optional)<p id="ast">Not loaded</p><p><a href="https://abdc.edu.au/abdc-journal-quality-list/" target="_blank" rel="noopener">Open the ABDC page</a> and download the Journal Quality List.</p></div><label class="btn">Choose Excel or CSV<input id="af" type="file" accept=".xlsx,.csv"></label></div>
+<p id="msg" role="status"></p></section>
+<section id="browse" hidden><h2>Journals</h2>
+<div class="filters"><label>Name<input id="fq" type="search"></label><label>Field<select id="ff"></select></label><label>Quartile<select id="fz"><option value="">All</option><option>Q1</option><option>Q2</option><option>Q3</option><option>Q4</option></select></label><label>ABDC<select id="fa"><option value="">All</option><option>A*</option><option>A</option><option>B</option><option>C</option></select></label></div>
+<p id="count" class="ejb-dim"></p>
+<div class="scroll"><table><thead><tr><th scope="col">#</th><th scope="col">Journal</th><th scope="col">Quartile</th><th scope="col"><button data-k="s">SJR</button></th><th scope="col">ABDC</th><th scope="col"><button data-k="h">H-index</button></th><th scope="col"><button data-k="cd">Citations per doc (2 years)</button></th><th scope="col">Publisher</th></tr></thead><tbody id="tb"></tbody></table></div>
+<button id="more" type="button" hidden>Show more</button></section><p class="ejb-dim">Data from SCImago Journal &amp; Country Rank (scimagojr.com) and the Australian Business Deans Council.</p></main>
+<script src="core.js"></script><script src="sync.js"></script><script src="xlsx.js"></script><script src="badge.js"></script><script src="page.js"></script></body></html>

@@ -1,0 +1,39 @@
+{
+  "manifest_version": 2,
+  "name": "Econ Journal Badge",
+  "version": "1.1.0",
+  "description": "Shows the economics quartile, SJR and ABDC rank of each journal on Google Scholar, with more metrics behind a + button.",
+  "icons": { "48": "icons/icon.svg", "96": "icons/icon.svg" },
+  "permissions": ["storage", "unlimitedStorage", "https://www.scimagojr.com/*"],
+  "background": { "scripts": ["core.js", "sync.js", "background.js"], "persistent": false },
+  "content_scripts": [
+    {
+      "matches": [
+        "*://scholar.google.com/*", "*://scholar.google.co.in/*", "*://scholar.google.co.uk/*",
+        "*://scholar.google.de/*", "*://scholar.google.fr/*", "*://scholar.google.es/*",
+        "*://scholar.google.it/*", "*://scholar.google.nl/*", "*://scholar.google.be/*",
+        "*://scholar.google.ch/*", "*://scholar.google.at/*", "*://scholar.google.se/*",
+        "*://scholar.google.dk/*", "*://scholar.google.no/*", "*://scholar.google.fi/*",
+        "*://scholar.google.pl/*", "*://scholar.google.pt/*", "*://scholar.google.ca/*",
+        "*://scholar.google.com.au/*", "*://scholar.google.co.nz/*", "*://scholar.google.co.jp/*",
+        "*://scholar.google.co.kr/*", "*://scholar.google.com.sg/*", "*://scholar.google.com.hk/*",
+        "*://scholar.google.com.tw/*", "*://scholar.google.co.th/*", "*://scholar.google.co.id/*",
+        "*://scholar.google.com.my/*", "*://scholar.google.com.ph/*", "*://scholar.google.com.vn/*",
+        "*://scholar.google.com.bd/*", "*://scholar.google.com.pk/*", "*://scholar.google.com.np/*",
+        "*://scholar.google.lk/*", "*://scholar.google.co.za/*", "*://scholar.google.com.br/*"
+      ],
+      "js": ["badge.js", "content.js"],
+      "css": ["badge.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "browser_action": { "default_title": "Econ Journal Badge", "default_icon": "icons/icon.svg", "default_popup": "popup.html" },
+  "options_ui": { "page": "page.html", "open_in_tab": true },
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "econ-journal-badge@local.extension",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  }
+}
