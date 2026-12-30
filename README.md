@@ -2,13 +2,13 @@
 
 See how a journal ranks **in economics** while you search Google Scholar. A Firefox extension.
 
-Each result gets a small colored badge:
+Each result gets three small tags:
 
-> **Econ Q1 · SJR 23.49 · ABDC A\***
+> **`Econ Q1`** **`SJR 23.49`** **`ABDC A*`**
 
 - **Econ Q1** is the Scimago quartile in *Economics and Econometrics*. Many tools show a journal's best quartile in any field, which can come from outside economics.
 - **SJR** is the Scimago score.
-- **ABDC** is the rating from the Australian Business Deans Council.
+- **ABDC** is the rating from the Australian Business Deans Council, deeper purple for higher ratings.
 
 Press **+** for the quartile and position in every field, H-index, citations per document, ISSN, publisher and open access status.
 

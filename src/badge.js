@@ -40,18 +40,16 @@ var EJBBadge = (() => {
     return p;
   }
 
-  function pill(j, likely) {
-    const h = j.head, other = h.kind === "other";
-    const b = el("span", "ejb-pill" + (likely ? " ejb-likely" : ""));
-    const parts = [];
-    if (j.only) parts.push("Not in Scimago");
-    else if (other) { b.classList.add("ejb-other"); parts.push("Not in Econ", [h.q, h.field].filter(Boolean).join(" ")); }
-    else { b.classList.add("ejb-" + (h.q || "none").toLowerCase()); parts.push(`${h.label} ${h.q || "unranked"}`); }
-    if (j.only) b.classList.add("ejb-other");
-    else if (j.s != null) parts.push("SJR " + num(j.s, 2));
-    if (j.ab) parts.push("ABDC " + j.ab);
-    b.textContent = parts.filter(Boolean).join(" \u00b7 ");
-    return b;
+  /* One tag each for the quartile, the SJR and the ABDC rating. */
+  function pills(j, likely) {
+    const h = j.head, out = [], add = (cls, text) => out.push(el("span", "ejb-pill " + cls, text));
+    if (j.only) add("ejb-other", "Not in Scimago");
+    else if (h.kind === "other") add("ejb-other", ["Not in Econ", [h.q, h.field].filter(Boolean).join(" ")].filter(Boolean).join(" \u00b7 "));
+    else add("ejb-" + (h.q || "none").toLowerCase(), `${h.label} ${h.q || "unranked"}`);
+    if (likely) out[0].classList.add("ejb-likely");
+    if (!j.only && j.s != null) add("ejb-sjr", "SJR " + num(j.s, 2));
+    if (j.ab) add("ejb-abdc-" + (j.ab === "A*" ? "star" : j.ab.toLowerCase()), "ABDC " + j.ab);
+    return out;
   }
 
   function badge(j, o = {}) {
@@ -64,7 +62,7 @@ var EJBBadge = (() => {
       if (p) { p.remove(); p = null; } else { p = panel(j, o.note); w.append(p); }
       b.textContent = p ? "\u2212" : "+"; b.setAttribute("aria-expanded", String(!!p));
     });
-    w.append(pill(j, o.likely), b);
+    w.append(...pills(j, o.likely), b);
     return w;
   }
 
@@ -92,5 +90,5 @@ var EJBBadge = (() => {
     w.append(el("span", "ejb-pill ejb-missing", `? ${r.total} journals fit this name`), b);
     return w;
   }
-  return { badge, fromLookup, waiting, pill, el, num };
+  return { badge, fromLookup, waiting, el, num };
 })();

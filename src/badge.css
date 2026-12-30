@@ -1,10 +1,10 @@
 .ejb{font:12px/1.4 Arial,sans-serif;margin:4px 0;color:#222;white-space:normal}
-.ejb-pill{display:inline-block;padding:2px 8px;border-radius:4px;font-weight:700;color:#1b1b1b;border:1px solid transparent}
+.ejb-pill{display:inline-block;margin:0 5px 3px 0;vertical-align:middle;padding:2px 8px;border-radius:4px;font-weight:700;color:#1b1b1b;border:1px solid transparent}
 .ejb-q1{background:#a4cf63}.ejb-q2{background:#f3e04b}.ejb-q3{background:#fbb255}.ejb-q4{background:#f0907f}
 .ejb-other,.ejb-none{background:#dcdfe3}
 .ejb-missing{background:#fff;color:#5b6168;border-color:#c5cad0;font-weight:400}
 .ejb-likely{border:1px dashed #444}
-.ejb .ejb-plus{font:700 14px/18px Arial,sans-serif;display:inline-block;box-sizing:border-box;width:20px;min-width:0;max-width:20px;height:20px;min-height:0;padding:0;margin:0 0 0 5px;box-shadow:none;text-align:center;border:1px solid #9aa1a8;border-radius:4px;background:#fff;color:#222;cursor:pointer;vertical-align:middle}
+.ejb .ejb-plus{font:700 14px/18px Arial,sans-serif;display:inline-block;box-sizing:border-box;width:20px;min-width:0;max-width:20px;height:20px;min-height:0;padding:0;margin:0 0 3px;box-shadow:none;text-align:center;border:1px solid #9aa1a8;border-radius:4px;background:#fff;color:#222;cursor:pointer;vertical-align:middle}
 .ejb .ejb-plus:hover{background:#eef1f4}.ejb .ejb-plus:focus-visible{outline:2px solid #1a5fb4;outline-offset:1px}
 .ejb-panel{margin:6px 0 8px;padding:10px 12px;border:1px solid #c5cad0;border-radius:6px;background:#fff;max-width:520px;box-sizing:border-box}
 .ejb-title{font-weight:700;margin-bottom:4px}
@@ -19,3 +19,5 @@
 .ejb .ejb-act,.ejb-bar button{font:12px Arial,sans-serif;padding:5px 10px;min-width:0;height:auto;border:1px solid #9aa1a8;border-radius:4px;background:#fff;color:#222;cursor:pointer}
 .ejb-bar{position:fixed;right:16px;bottom:16px;z-index:2147483647;width:300px;box-sizing:border-box;padding:12px 14px;border:1px solid #9aa1a8;border-radius:6px;background:#fff;color:#222;font:13px/1.45 Arial,sans-serif;text-align:left}
 .ejb-bar p{margin:4px 0 8px;color:#222;font:inherit}
+.ejb-sjr{background:#fff;border-color:#9aa1a8}
+.ejb-abdc-star{background:#bfa8e6}.ejb-abdc-a{background:#d3c5ef}.ejb-abdc-b{background:#e6ddf7}.ejb-abdc-c{background:#f4f0fb}.ejb-abdc-c{border-color:#d3c5ef}
