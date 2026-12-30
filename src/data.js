@@ -1,4 +1,4 @@
-/* Where the lists come from. Scimago ships with the extension. ABDC is fetched from abdc.edu.au by each browser. */
+/* Where the lists come from. Scimago ships with the extension. ABDC is fetched from abdc.edu.au by each browser, for economics and business subjects. */
 "use strict";
 var EJBData = (() => {
   const PAGE = "https://abdc.edu.au/abdc-journal-quality-list/";
@@ -14,13 +14,17 @@ var EJBData = (() => {
     const [b, s] = [await bundled(), (await browser.storage.local.get("scimago")).scimago];
     return s && (!b || (s.at || 0) > b.at) ? s : b;
   }
+  /* The Scimago category whose quartile goes on the tag. */
+  async function subject() { return (await browser.storage.local.get("subject")).subject || ""; }
+  /* Only where the subject calls for it. */
+  async function abdc() { return EJB.usesAbdc(await subject()) ? (await browser.storage.local.get("abdc")).abdc : null; }
   async function get(url) {
     const r = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(60000) });
     if (!r.ok) throw new Error(`ABDC refused the request (code ${r.status}).`);
     return r;
   }
   function findLink(html) {
-    const links = [...new DOMParser().parseFromString(html, "text/html").querySelectorAll("a[href]")].map(a => { try { return new URL(a.getAttribute("href"), PAGE); } catch (e) { return null; } });
+    const links = [...html.matchAll(/<a\b[^>]*?\bhref\s*=\s*(?:"([^"]*)"|'([^']*)')/gi)].map(m => { try { return new URL(EJBXlsx.decode(m[1] || m[2] || ""), PAGE); } catch (e) { return null; } });
     const u = links.find(u => u && u.protocol === "https:" && u.hostname === "abdc.edu.au" && /JQL|quality-list/i.test(u.pathname) && /\.xlsx$/i.test(u.pathname));
     return u ? u.href : null;
   }
@@ -37,13 +41,14 @@ var EJBData = (() => {
   /* Tries at once after installing, then looks for a new list every 30 days, or daily after a failure. */
   function abdcIfDue(force) {
     if (!busy) busy = (async () => {
+      if (!EJB.usesAbdc(await subject())) return;
       const { abdcTry: t } = await browser.storage.local.get("abdcTry");
       if (!force && t && Date.now() - t.at < (t.error ? DAY : 30 * DAY)) return;
       let error = "";
       try { await fetchAbdc(); } catch (e) { error = e.message || "ABDC could not be reached."; }
       await browser.storage.local.set({ abdcTry: { at: Date.now(), error } });
-    })().catch(e => console.error("Econ Journal Badge:", e)).finally(() => { busy = null; });
+    })().catch(e => console.error("Journal Quartile Rank:", e)).finally(() => { busy = null; });
     return busy;
   }
-  return { scimago, abdcIfDue, findLink };
+  return { scimago, subject, abdc, abdcIfDue, findLink };
 })();

@@ -1,11 +1,11 @@
 {
   "manifest_version": 2,
-  "name": "Econ Journal Badge",
-  "version": "1.3.5",
-  "description": "Shows the economics quartile, SJR and ABDC rank of each journal on Google Scholar. Nothing to download or set up.",
+  "name": "Journal Quartile Rank",
+  "version": "1.6.0",
+  "description": "Shows each journal's Scimago quartile in your subject on Google Scholar. With economics and business, also its ABDC rating.",
   "icons": { "48": "icons/icon.svg", "96": "icons/icon.svg" },
   "permissions": ["storage", "unlimitedStorage", "https://abdc.edu.au/*"],
-  "background": { "scripts": ["core.js", "sync.js", "xlsx.js", "data.js", "crossref.js", "background.js"], "persistent": true },
+  "background": { "scripts": ["compat.js", "core.js", "sync.js", "xlsx.js", "data.js", "crossref.js", "background.js"], "persistent": true },
   "content_scripts": [
     {
       "matches": [
@@ -22,18 +22,18 @@
         "*://scholar.google.com.bd/*", "*://scholar.google.com.pk/*", "*://scholar.google.com.np/*",
         "*://scholar.google.lk/*", "*://scholar.google.co.za/*", "*://scholar.google.com.br/*"
       ],
-      "js": ["badge.js", "content.js"],
+      "js": ["compat.js", "badge.js", "content.js"],
       "css": ["badge.css"],
       "run_at": "document_idle"
     },
     {
       "matches": ["https://www.scimagojr.com/journalrank.php*"],
-      "js": ["core.js", "sync.js", "scimago.js"],
+      "js": ["compat.js", "core.js", "sync.js", "scimago.js"],
       "css": ["badge.css"],
       "run_at": "document_idle"
     }
   ],
-  "browser_action": { "default_title": "Econ Journal Badge", "default_icon": "icons/icon.svg", "default_popup": "popup.html" },
+  "browser_action": { "default_title": "Journal Quartile Rank", "default_icon": "icons/icon.svg", "default_popup": "popup.html" },
   "options_ui": { "page": "page.html", "open_in_tab": true },
   "browser_specific_settings": {
     "gecko": {

@@ -44,8 +44,9 @@ var EJBBadge = (() => {
   function pills(j, likely) {
     const h = j.head, out = [], add = (cls, text) => out.push(el("span", "ejb-pill " + cls, text));
     if (j.only) add("ejb-other", "Not in Scimago");
-    else if (h.kind === "other") add("ejb-other", ["Not in Econ", [h.q, h.field].filter(Boolean).join(" ")].filter(Boolean).join(" \u00b7 "));
+    else if (h.kind === "other") add("ejb-other", [h.label, [h.q, h.field].filter(Boolean).join(" ")].filter(Boolean).join(" \u00b7 "));
     else add("ejb-" + (h.q || "none").toLowerCase(), `${h.label} ${h.q || "unranked"}`);
+    if (!j.only && h.field) out[0].title = h.field;
     if (likely) out[0].classList.add("ejb-likely");
     if (!j.only && j.s != null) add("ejb-sjr", "SJR " + num(j.s, 2));
     if (j.ab) add("ejb-abdc-" + (j.ab === "A*" ? "star" : j.ab.toLowerCase()), "ABDC " + j.ab);
@@ -80,7 +81,7 @@ var EJBBadge = (() => {
       if (list) { list.remove(); list = null; }
       else {
         list = el("div", "ejb-panel");
-        list.append(el("div", "ejb-note", `Scholar shows only "${r.venue}". ${r.why ? r.why + " " : ""}These are possible journals, economics first.`));
+        list.append(el("div", "ejb-note", `Scholar shows only "${r.venue}". ${r.why ? r.why + " " : ""}These are possible journals, your subject first.`));
         for (const j of r.hits) { const d = el("div", "ejb-cand"); d.append(el("div", "ejb-title", j.t), badge(j)); list.append(d); }
         if (r.total > r.hits.length) list.append(el("div", "ejb-dim", `${r.total - r.hits.length} more`));
         w.append(list);

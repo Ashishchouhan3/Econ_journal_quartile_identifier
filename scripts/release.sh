@@ -30,14 +30,18 @@ URL="$BASE/latest/download/updates.json" node -e '
 $WEB_EXT lint --self-hosted --source-dir build/src
 WEB_EXT_API_KEY="$ISSUER" WEB_EXT_API_SECRET="$SECRET" \
   $WEB_EXT sign --channel unlisted --source-dir build/src --artifacts-dir build/signed --approval-timeout 1200000
-mv build/signed/*.xpi build/econ-journal-badge.xpi
+mv build/signed/*.xpi build/journal-quartile-rank.xpi
 
-HASH=$(sha256sum build/econ-journal-badge.xpi | cut -d" " -f1)
-ID="$ID" VERSION="$VERSION" HASH="$HASH" LINK="$BASE/download/v$VERSION/econ-journal-badge.xpi" node -e '
+# The same extension for Chrome, Edge and Brave.
+node scripts/build-chrome.js build/chrome
+(cd build/chrome && zip -qr ../journal-quartile-rank-chrome.zip .)
+
+HASH=$(sha256sum build/journal-quartile-rank.xpi | cut -d" " -f1)
+ID="$ID" VERSION="$VERSION" HASH="$HASH" LINK="$BASE/download/v$VERSION/journal-quartile-rank.xpi" node -e '
   const e = process.env, min = require("./src/manifest.json").browser_specific_settings.gecko.strict_min_version;
   const u = { version: e.VERSION, update_link: e.LINK, update_hash: "sha256:" + e.HASH, browser_specific_settings: { gecko: { strict_min_version: min } } };
   require("fs").writeFileSync("build/updates.json", JSON.stringify({ addons: { [e.ID]: { updates: [u] } } }, null, 2));'
 
 # Firefox offers to install the file straight from the link only when it is served as an extension.
 grep -q x-xpinstall /etc/mime.types 2>/dev/null || echo "application/x-xpinstall xpi" | sudo tee -a /etc/mime.types >/dev/null
-gh release create "v$VERSION" build/econ-journal-badge.xpi build/updates.json --target "$GITHUB_SHA" --title "Version $VERSION" --notes "Click econ-journal-badge.xpi in Firefox to install. Existing installs update by themselves."
+gh release create "v$VERSION" build/journal-quartile-rank.xpi build/journal-quartile-rank-chrome.zip build/updates.json --target "$GITHUB_SHA" --title "Version $VERSION" --notes "Firefox: click journal-quartile-rank.xpi to install. Existing installs update by themselves. Chrome, Edge and Brave: use journal-quartile-rank-chrome.zip, see the README."

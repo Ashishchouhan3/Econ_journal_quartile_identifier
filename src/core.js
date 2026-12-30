@@ -118,17 +118,28 @@
   }
 
   /* Which quartile goes on the badge. */
-  function headline(j) {
-    const get = n => j.ca.find(c => c[0] === n);
-    const main = get(ECON), misc = get(ECON_MISC), fin = get(FINANCE);
-    if (main) return { label: "Econ", q: main[1], field: ECON, kind: "econ" };
+  /* With no subject chosen (""), the best quartile in any field is shown, with the name of that field. */
+  function headline(j, subject = "") {
+    const get = n => j.ca.find(c => c[0] === n), main = get(subject);
+    if (main) return { label: shortName(subject), q: main[1], field: subject, kind: "main" };
+    const misc = subject === ECON && get(ECON_MISC), fin = subject === ECON && get(FINANCE);
     if (misc) return { label: "Econ misc", q: misc[1], field: ECON_MISC, kind: "misc" };
     if (fin) return { label: "Finance", q: fin[1], field: FINANCE, kind: "finance" };
-    const best = [...j.ca].sort((a, b) => (a[1] || "Q9").localeCompare(b[1] || "Q9"))[0];
-    return { label: "Not in Econ", q: best ? best[1] : "", field: best ? best[0] : "", kind: "other" };
+    const best = [...j.ca].sort((a, b) => (a[1] || "Q9").localeCompare(b[1] || "Q9"))[0], field = best ? best[0] : "", q = best ? best[1] : "";
+    return subject || !best ? { label: "Other field", q, field, kind: "other" } : { label: shortName(field), q, field, kind: "main" };
+  }
+  /* The ABDC list covers economics, finance and business, so it is used only with these subjects. */
+  const ABDC_SUBJECTS = new Set([ECON, ECON_MISC, FINANCE, "Accounting", "Business and International Management", "Business, Management and Accounting (miscellaneous)", "Industrial Relations", "Management Information Systems",
+    "Management of Technology and Innovation", "Marketing", "Organizational Behavior and Human Resource Management", "Strategy and Management", "Tourism, Leisure and Hospitality Management"]);
+  const usesAbdc = subject => ABDC_SUBJECTS.has(subject);
+  /* Long subject names are cut at a word to keep the tag small. The full name shows on hover. */
+  function shortName(n) {
+    if (n === ECON) return "Econ";
+    n = n.replace(/ \(miscellaneous\)$/, " misc");
+    return n.length <= 36 ? n : n.slice(0, 35).replace(/[\s,]+\S*$/, "").replace(/ (and|of|in)$/, "") + "\u2026";
   }
 
-  function buildIndex(scimago, abdc) {
+  function buildIndex(scimago, abdc, subject = "") {
     const journals = ((scimago && scimago.rows) || []).map(r => ({ ...r }));
     const byIssn = new Map(), byName = new Map();
     const add = (k, j) => { if (!k) return; const a = byName.get(k); if (!a) byName.set(k, [j]); else if (!a.includes(j)) a.push(j); };
@@ -162,12 +173,12 @@
     for (const j of journals) { j.pos = {}; if (j.s != null) for (const [f] of j.ca) { if (!fields.has(f)) fields.set(f, []); fields.get(f).push(j); } }
     for (const [f, a] of fields) { a.sort((x, y) => y.s - x.s); a.forEach((j, i) => { j.pos[f] = [i && a[i - 1].s === j.s ? a[i - 1].pos[f][0] : i + 1, a.length]; }); }
     journals.forEach((j, i) => { j.k = i; });
-    return { journals, byName, byInitials, byIssn, names: [...byName.keys()].sort(), hasAbdc: !!(abdc && abdc.rows.length), year: scimago && scimago.year, abdcYear: abdc && abdc.year };
+    return { subject, journals, byName, byInitials, byIssn, names: [...byName.keys()].sort(), hasAbdc: !!(abdc && abdc.rows.length), year: scimago && scimago.year, abdcYear: abdc && abdc.year };
   }
 
-  const rankFirst = (a, b) => {
-    const w = { econ: 0, misc: 1, finance: 2, other: 3 };
-    return w[headline(a).kind] - w[headline(b).kind] || (b.s || 0) - (a.s || 0);
+  const rankFirst = index => (a, b) => {
+    const w = { main: 0, misc: 1, finance: 2, other: 3 };
+    return w[headline(a, index.subject).kind] - w[headline(b, index.subject).kind] || (b.s || 0) - (a.s || 0);
   };
 
   /* Pulls the journal name out of a Google Scholar line. */
@@ -211,7 +222,7 @@
     const m = venue.match(/^([^:\/\u2026]+?)\s*(?::|\/|\s[-\u2013]\s)\s*(.*)$/);
     const hit = m && index.byName.get(norm(m[1]));
     if (!hit) return { status: "none" };
-    if (hit.length > 1) return { status: "many", hits: [...hit].sort(rankFirst), total: hit.length };
+    if (hit.length > 1) return { status: "many", hits: [...hit].sort(rankFirst(index)), total: hit.length };
     const plain = /^(journal|revue|zeitschrift|rivista|revista|cahiers|a|an|the|international|official)\b/.test(String(m[2]).toLowerCase());
     return { status: plain ? "exact" : "likely", hits: hit, total: 1 };
   }
@@ -224,10 +235,10 @@
     if (!cut) {
       const hit = index.byName.get(key);
       if (!hit) {
-        const a = abbreviated(index, key).sort(rankFirst);
+        const a = abbreviated(index, key).sort(rankFirst(index));
         return a.length ? { status: a.length === 1 ? "likely" : "many", hits: a, total: a.length } : withoutSubtitle(index, venue);
       }
-      return hit.length === 1 ? { status: "exact", hits: hit } : { status: "many", hits: [...hit].sort(rankFirst), total: hit.length };
+      return hit.length === 1 ? { status: "exact", hits: hit } : { status: "many", hits: [...hit].sort(rankFirst(index)), total: hit.length };
     }
     const found = new Set();
     if (end && !start) {
@@ -242,7 +253,7 @@
       }
     }
     if (!found.size) return withoutSubtitle(index, venue);
-    const hits = [...found].sort(rankFirst);
+    const hits = [...found].sort(rankFirst(index));
     return { status: hits.length === 1 ? "likely" : "many", hits, total: hits.length };
   }
 
@@ -273,7 +284,7 @@
     const m = String(doi || "").toLowerCase().match(/^(10\.\d{4,9})\/(s\d{4,5}(?=-)|j\.[a-z]{3,}(?=\.)|[a-z]{2,}(?=[._/-]?\d|[._/-][a-z]_|\/))/);
     return m ? m[1] + "/" + m[2] : null;
   }
-  /* A start for the codes most used in economics. More are learned as papers are confirmed. */
+  /* A start, with codes common in economics. More are learned as papers are confirmed. */
   const CODES = Object.entries({
     "10.1257": { aer: "American Economic Review", app: "American Economic Journal: Applied Economics", pol: "American Economic Journal: Economic Policy", mac: "American Economic Journal: Macroeconomics", mic: "American Economic Journal: Microeconomics", jep: "Journal of Economic Perspectives", jel: "Journal of Economic Literature" },
     "10.1093": { qje: "Quarterly Journal of Economics", restud: "Review of Economic Studies", ej: "Economic Journal", ajae: "American Journal of Agricultural Economics", erae: "European Review of Agricultural Economics", wber: "World Bank Economic Review", wbro: "World Bank Research Observer", jeea: "Journal of the European Economic Association", rfs: "Review of Financial Studies" },
@@ -356,15 +367,15 @@
       const n = " " + norm(j.t);
       if (!had.has(j) && terms.every(w => n.includes(" " + w))) out.push([n === " " + key ? 0 : n.startsWith(" " + key) ? 1 : 2, j]);
     }
-    return out.sort((a, b) => a[0] - b[0] || rankFirst(a[1], b[1])).slice(0, limit).map(x => x[1]);
+    return out.sort((a, b) => a[0] - b[0] || rankFirst(index)(a[1], b[1])).slice(0, limit).map(x => x[1]);
   }
 
   /* What the badge needs to draw itself. */
   function view(index, j) {
-    return { t: j.t, is: j.is, id: j.id, s: j.s, h: j.h, cd: j.cd, n: j.n, p: j.p, co: j.co, oa: j.oa, ca: j.ca, pos: j.pos, ab: j.ab || "", fo: j.fo || "", only: !!j.only, head: headline(j), hasAbdc: index.hasAbdc, year: index.year, abdcYear: index.abdcYear };
+    return { t: j.t, is: j.is, id: j.id, s: j.s, h: j.h, cd: j.cd, n: j.n, p: j.p, co: j.co, oa: j.oa, ca: j.ca, pos: j.pos, ab: j.ab || "", fo: j.fo || "", only: !!j.only, head: headline(j, index.subject), hasAbdc: index.hasAbdc, year: index.year, abdcYear: index.abdcYear };
   }
 
-  const api = { ECON, ECON_MISC, FINANCE, norm, parseCSV, parseScimago, parseABDC, headline, buildIndex, lookup, fromWorks, withUrl, byPublisher, doiFromUrl, codeFromDoi, codeFromUrl, issnsFromUrl, search, view, pack, unpack, venueFromResult, venueFromProfile };
+  const api = { ECON, ECON_MISC, FINANCE, norm, parseCSV, parseScimago, parseABDC, headline, usesAbdc, buildIndex, lookup, fromWorks, withUrl, byPublisher, doiFromUrl, codeFromDoi, codeFromUrl, issnsFromUrl, search, view, pack, unpack, venueFromResult, venueFromProfile };
   root.EJB = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

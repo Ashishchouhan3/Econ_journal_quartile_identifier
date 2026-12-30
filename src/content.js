@@ -23,7 +23,7 @@
     const years = it.text.match(/\b(1[89]|20)\d{2}\b/g);
     let a;
     try { a = await browser.runtime.sendMessage({ type: "resolve", q: { venue: r.venue, title: it.title, url: it.url, unlisted: r.status === "none", year: years ? Number(years[years.length - 1]) : null } }); }
-    catch (e) { console.error("Econ Journal Badge:", e); }
+    catch (e) { console.error("Journal Quartile Rank:", e); }
     a = a || { fail: "busy" };
     if (r.status === "none" && !a.j) return;
     if (!node.isConnected) return;
@@ -42,7 +42,7 @@
         told = true;
         const d = EJBBadge.el("div", "ejb"), b = EJBBadge.el("button", "", "Open journal data");
         b.type = "button"; b.addEventListener("click", () => browser.runtime.sendMessage({ type: "open" }));
-        d.append("Econ Journal Badge has no journal data yet. ", b);
+        d.append("Journal Quartile Rank has no journal data yet. ", b);
         items[0].e.before(d);
         return;
       }
@@ -63,7 +63,7 @@
         it.e.after(node);
         if (ask) nameIt(it, f, node);
       });
-    } catch (e) { console.error("Econ Journal Badge:", e); }
+    } catch (e) { console.error("Journal Quartile Rank:", e); }
     finally { running = false; if (again) { again = false; run(); } }
   }
   run();

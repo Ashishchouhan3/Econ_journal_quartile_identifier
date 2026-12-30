@@ -39,7 +39,7 @@ var EJBCrossref = (() => {
         const start = Date.now();
         let retry = 5000;
         try {
-          const r = await fetch(API + "?" + new URLSearchParams({ ...params, select: FIELDS }), { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(30000) });
+          const r = await fetch(API + "?" + new URLSearchParams({ ...params, select: FIELDS }), { credentials: "omit", referrerPolicy: "no-referrer", signal: AbortSignal.timeout(25000) });
           if (r.ok) { const items = (await r.json()).message.items; await wait(Math.max(0, 1100 - (Date.now() - start))); return items; }
           if (r.status !== 429 && r.status < 500) throw Object.assign(new Error("Crossref answered " + r.status), { final: true });
           retry = 10000;
@@ -73,7 +73,7 @@ var EJBCrossref = (() => {
         const f = (w && EJB.fromWorks(ix, { ...q, sure: true }, [w])) || (q.title && EJB.fromWorks(ix, q, await ask({ "query.bibliographic": q.title, rows: "5" })));
         if (f && f.j) await learn(f.doi, f.j.t);
         await remember(key, f ? (f.j ? f.j.t : f.name) : "");
-      } catch (e) { console.warn("Econ Journal Badge:", e.message); return { fail: "busy" }; }
+      } catch (e) { console.warn("Journal Quartile Rank:", e.message); return { fail: "busy" }; }
     }
     const full = c.get(key);
     if (!full) return { fail: "none" };

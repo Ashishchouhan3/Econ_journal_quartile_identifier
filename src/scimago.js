@@ -7,7 +7,7 @@
   let bar = null;
   function show(text, button) {
     if (!bar) { bar = document.createElement("div"); bar.className = "ejb-bar"; bar.setAttribute("role", "status"); document.body.append(bar); }
-    bar.replaceChildren(Object.assign(document.createElement("strong"), { textContent: "Econ Journal Badge" }), Object.assign(document.createElement("p"), { textContent: text }));
+    bar.replaceChildren(Object.assign(document.createElement("strong"), { textContent: "Journal Quartile Rank" }), Object.assign(document.createElement("p"), { textContent: text }));
     if (button) { const b = Object.assign(document.createElement("button"), { type: "button", textContent: "Update my list" }); b.addEventListener("click", update); bar.append(b); }
   }
   async function update() {
@@ -24,5 +24,5 @@
     const c = await check();
     if (c && EJBSync.needsLook(c)) show(EJBSync.describe(c), true);
     else if (want === "#econ-badge-check") show(c ? EJBSync.describe(c) : "This page could not be compared with your list.");
-  } catch (e) { console.error("Econ Journal Badge:", e); }
+  } catch (e) { console.error("Journal Quartile Rank:", e); }
 })();

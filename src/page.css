@@ -14,3 +14,5 @@ tr .ejb{margin:2px 0}#more{margin-top:12px}
 .popup{width:420px;padding:12px;box-sizing:border-box}.popup input{width:100%;max-width:none;box-sizing:border-box;margin:4px 0 8px}.popup #out{max-height:420px;overflow-y:auto}.hit{border-top:1px solid #e4e7ea;padding:8px 0}.popup #open{margin-top:8px}
 .acts{display:flex;flex-direction:column;gap:8px;text-align:center}#chk.warn{color:#a3231a;font-weight:700}#chg{margin:0 0 12px}#chg ul{margin:6px 0;columns:2}@media(max-width:700px){#chg ul{columns:1}}
 .own{border-top:1px solid #dcdfe3;padding:12px 0}.own p{color:#444}
+.subject p{margin:2px 0 8px;color:#444}.subject select{max-width:100%;font-size:15px;padding:8px 10px}#exa{margin-top:10px;color:#444}
+[hidden]{display:none!important}

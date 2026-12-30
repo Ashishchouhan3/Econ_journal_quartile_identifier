@@ -45,18 +45,18 @@ var EJBSync = (() => {
     return `Up to date. All ${c.compared} journals on the page checked matched Scimago on ${when(c.at)}${c.asof ? " (Scopus data as of " + c.asof + ")" : ""}.`;
   }
 
-  function changes(old, now) {
+  function changes(old, now, subject) {
     if (!old || old.year === now.year) return null;
-    const q = j => (j.ca.find(c => c[0] === EJB.ECON) || [])[1];
+    const q = j => { const h = EJB.headline(j, subject); return h.kind === "main" ? h.q : ""; };
     const was = new Map(old.rows.map(j => [j.id, q(j)]));
     const list = now.rows.map(j => ({ t: j.t, a: was.get(j.id), b: q(j) })).filter(x => x.a && x.b && x.a !== x.b).sort((x, y) => x.t.localeCompare(y.t));
-    return { from: old.year, to: now.year, list };
+    return { subject, from: old.year, to: now.year, list };
   }
 
   async function store(d) {
     const old = await EJBData.scimago();
     if (old && old.year && d.year < old.year) throw new Error("That file is older than the list you have.");
-    await browser.storage.local.set({ scimago: { ...d, at: Date.now() }, changes: changes(old, d), check: null });
+    await browser.storage.local.set({ scimago: { ...d, at: Date.now() }, changes: changes(old, d, await EJBData.subject()), check: null });
   }
 
   /* Only called on Scimago's page. content.fetch sends the request the way the page itself would. */

@@ -7,7 +7,7 @@ const J=[['American Economic Review',E1],['Economic Journal',E1,'00130133'],['Am
 ['American Journal of Agricultural Economics',E1],['European Review of Agricultural Economics',E1],['Revista de Historia Economica - Journal of Iberian and Latin American Economic History','History (Q1)'],
 ['Food Policy','Food Science (Q1); '+E1,'03069192'],['Nature','Multidisciplinary (Q1)']];
 const csv='Rank;Sourceid;Title;Type;Issn;SJR;SJR Best Quartile;H index;Total Docs. (2025);Citations / Doc. (2years);Country;Publisher;Categories\n'+J.map((j,i)=>`${i+1};${i+100};"${j[0]}";journal;"${j[2]||''}";${20-i},500;Q1;50;60;3,25;India;Pub;"${j[1]}"`).join('\n');
-const ix=E.buildIndex(E.parseScimago(E.parseCSV(csv)),{year:2025,rows:[{t:'The Economic Journal',r:'A*',is:['00130133'],f:'3801'},{t:'Afaq Iqtisadiyyah',r:'C',is:['1024266X']}]});
+const ix=E.buildIndex(E.parseScimago(E.parseCSV(csv)),{year:2025,rows:[{t:'The Economic Journal',r:'A*',is:['00130133'],f:'3801'},{t:'Afaq Iqtisadiyyah',r:'C',is:['1024266X']}]},E.ECON);
 const L=l=>E.lookup(ix,E.venueFromResult(l)), one=r=>r.hits&&r.hits[0].t;
 test('full names',()=>{let r=L('H Hoynes, D Schanzenbach\u00a0- American Economic Review, 2016 - aeaweb.org');A.equal(r.status,'exact');A.equal(r.hits[0].s,20.5);
  r=L('A B - The Economic Journal, 2020 - academic.oup.com');A.equal(one(r),'Economic Journal');A.equal(r.hits[0].ab,'A*');
@@ -19,7 +19,7 @@ test('shortened names',()=>{A.equal(L('A - Journal of environmental economics an
 test('no venue / unknown',()=>{A.equal(E.venueFromResult('A Smith - 2009 - books.google.com'),null);A.equal(E.venueFromResult('A Smith - nber.org'),null);A.equal(L('A - Invented Journal of Nothing, 2020 - x.com').status,'none')});
 test('hyphenated journal',()=>{A.equal(L('A - Revista de Historia Economica - Journal of Iberian and Latin American Economic History, 2020 - cambridge.org').status,'exact')});
 test('profile lines',()=>{for(const s of ['American Economic Review 110 (4), 1-20, 2020','American Economic Review 12, 2020','American Economic Review, 2020','American Economic Review 110 (S1), 20, 2020'])A.equal(E.venueFromProfile(s),'American Economic Review',s)});
-test('headline',()=>{const h=t=>E.headline(ix.journals.find(j=>j.t===t));A.equal(h('American Economic Journal: Applied Economics').label,'Econ misc');A.equal(h('Food Policy').label,'Econ');A.equal(h('Nature').label,'Not in Econ')});
+test('headline',()=>{const h=t=>E.headline(ix.journals.find(j=>j.t===t),E.ECON);A.equal(h('American Economic Journal: Applied Economics').label,'Econ misc');A.equal(h('Food Policy').label,'Econ');A.equal(h('Nature').label,'Other field')});
 test('decimals',()=>{const p=E.parseScimago(E.parseCSV('Sourceid;Title;SJR;Categories\n1;"A; ""B""";"1.234,5";"X, Y (Q1); Z (misc)"\n2;C;"145,004";"E (Q2)"\n3;D;;""'));A.equal(p.rows[0].t,'A; "B"');A.equal(p.rows[1].s,145.004);A.equal(p.rows[2].s,null);A.deepEqual(p.rows[0].ca,[['X, Y','Q1'],['Z (misc)','']])});
 test('bad files',()=>{A.throws(()=>E.parseScimago([['a']]));A.throws(()=>E.parseABDC([['a']]))});
 test('search',()=>{A.equal(E.search(ix,'food pol')[0].t,'Food Policy');A.equal(E.search(ix,'0306-9192')[0].t,'Food Policy')});
@@ -71,3 +71,9 @@ test('identifiers in links',()=>{const I=E.issnsFromUrl,C=E.codeFromUrl;
  A.equal(g('Working Papers','https://www.aeaweb.org/articles?id=10.1257/aer.1')[0],'none');
  A.deepEqual(g('Journal of …','https://x.org/10.9999/jds.1',new Map([['10.9999/jds','Journal of Development Studies']])),['exact','Journal of Development Studies'])});
 test('ABDC identifiers are used',()=>{A.equal(ix.byIssn.get('1024266X').t,'Afaq Iqtisadiyyah');const x=E.buildIndex(E.parseScimago(E.parseCSV(csv)),{year:2025,rows:[{t:'Nature: International Journal of Science',r:'A',is:['14764687'],f:''}]});A.equal(x.byIssn.get('14764687').t,'Nature');A.equal(x.journals.find(j=>j.t==='Nature').ab,'A')});
+test('any subject',()=>{const d=E.parseScimago(E.parseCSV(csv)),x=E.buildIndex(d,null,'Food Science'),h=t=>E.view(x,x.journals.find(j=>j.t===t)).head;
+ A.deepEqual([h('Food Policy').label,h('Food Policy').q,h('Food Policy').kind],['Food Science','Q1','main']);A.equal(h('American Economic Review').label,'Other field');A.equal(h('American Economic Review').field,'Economics and Econometrics');
+ A.equal(E.search(x,'food')[0].t,'Food Policy');A.equal(ix.subject,E.ECON);
+ A.equal(E.headline({ca:[['Political Science and International Relations','Q2']]},'Political Science and International Relations').label,'Political Science\u2026')});
+test('no subject chosen, and where ABDC is used',()=>{const h=E.headline({ca:[['Soil Science','Q2'],['Water Science and Technology','Q1']]});A.deepEqual([h.label,h.q,h.kind],['Water Science and Technology','Q1','main']);
+ A.equal(E.headline({ca:[]}).kind,'other');A.ok(E.usesAbdc(E.ECON)&&E.usesAbdc('Finance')&&E.usesAbdc('Marketing'));A.ok(!E.usesAbdc('')&&!E.usesAbdc('Soil Science'))});
