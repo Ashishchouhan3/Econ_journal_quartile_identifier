@@ -1,0 +1,33 @@
+name: Release
+on:
+  push:
+    branches: [main]
+    paths: ["src/**", "scripts/**", ".github/workflows/release.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: release
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Unpack the zip on the first run
+        run: |
+          if [ ! -f src/manifest.json ]; then
+            new=$(mktemp -d)
+            unzip -q ./*.zip -x '*/.github/*' -d "$new"
+            cp -r "$new"/econ-journal-badge/. .
+            git rm -q --cached --ignore-unmatch -- '*.zip'
+            git add src scripts test README.md .gitignore
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -q -m "Unpack the extension files"
+            git push -q
+          fi
+      - run: node --test test/core.test.js
+      - run: GITHUB_SHA=$(git rev-parse HEAD) bash scripts/release.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+          AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
