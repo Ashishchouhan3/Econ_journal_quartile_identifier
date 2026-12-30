@@ -1,11 +1,11 @@
 {
   "manifest_version": 2,
   "name": "Econ Journal Badge",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "description": "Shows the economics quartile, SJR and ABDC rank of each journal on Google Scholar. Nothing to download or set up.",
   "icons": { "48": "icons/icon.svg", "96": "icons/icon.svg" },
   "permissions": ["storage", "unlimitedStorage", "https://abdc.edu.au/*"],
-  "background": { "scripts": ["core.js", "sync.js", "xlsx.js", "data.js", "crossref.js", "background.js"], "persistent": false },
+  "background": { "scripts": ["core.js", "sync.js", "xlsx.js", "data.js", "crossref.js", "background.js"], "persistent": true },
   "content_scripts": [
     {
       "matches": [

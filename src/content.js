@@ -3,26 +3,29 @@
   const seen = new WeakSet();
   let running = false, again = false, told = false;
 
-  /* The paper's title, first author and year, used only to look up a shortened journal name. */
+  /* The paper's title, link and year, used only to work out a shortened journal name. */
   const clean = e => (e ? e.textContent.trim() : "");
   function collect() {
     const out = [];
     for (const e of document.querySelectorAll(".gs_ri .gs_a")) if (!seen.has(e)) {
-      const box = e.closest(".gs_ri"), text = e.textContent;
-      const title = clean(box.querySelector(".gs_rt a")) || clean(box.querySelector(".gs_rt")).replace(/^(\[[^\]]*\]\s*)+/, "");
-      out.push({ e, text, profile: false, title, author: text.replace(/\u00a0/g, " ").split(/\s+-\s+/)[0].split(",")[0].replace(/\u2026/g, "").trim() });
+      const box = e.closest(".gs_ri"), a = box.querySelector(".gs_rt a");
+      out.push({ e, text: e.textContent, profile: false, url: a ? a.href : "", title: clean(a) || clean(box.querySelector(".gs_rt")).replace(/^(\[[^\]]*\]\s*)+/, "") });
     }
     for (const tr of document.querySelectorAll("tr.gsc_a_tr")) {
-      const g = tr.querySelectorAll(".gs_gray"), e = g[1];
-      if (e && e.textContent.trim() && !seen.has(e)) out.push({ e, text: e.textContent, profile: true, title: clean(tr.querySelector(".gsc_a_at")), author: clean(g[0]).split(",")[0] });
+      const e = tr.querySelectorAll(".gs_gray")[1];
+      if (e && e.textContent.trim() && !seen.has(e)) out.push({ e, text: e.textContent, profile: true, url: "", title: clean(tr.querySelector(".gsc_a_at")) });
     }
     return out;
   }
+  const WHY = { busy: "Crossref did not answer. Reload the page to try again.", none: "Crossref could not confirm which journal this is.", off: "" };
   async function nameIt(it, r, node) {
     const years = it.text.match(/\b(1[89]|20)\d{2}\b/g);
-    const a = await browser.runtime.sendMessage({ type: "resolve", q: { venue: r.venue, title: it.title, author: it.author, year: years ? Number(years[years.length - 1]) : null } });
-    if (!a || !node.isConnected) return;
-    node.replaceWith(EJBBadge.fromLookup(a.j ? { status: "exact", hits: [a.j], note: "Scholar shortened this name. Crossref confirmed the journal from the paper." } : { status: "none", venue: a.name, full: a.name }));
+    let a;
+    try { a = await browser.runtime.sendMessage({ type: "resolve", q: { venue: r.venue, title: it.title, url: it.url, year: years ? Number(years[years.length - 1]) : null } }); }
+    catch (e) { console.error("Econ Journal Badge:", e); }
+    a = a || { fail: "busy" };
+    if (!node.isConnected) return;
+    node.replaceWith(EJBBadge.fromLookup(a.j ? { status: "exact", hits: [a.j], note: "Scholar shortened this name. Crossref confirmed the journal." } : a.name ? { status: "none", venue: a.name, full: a.name } : { ...r, why: WHY[a.fail] }));
   }
   async function run() {
     if (running) { again = true; return; }
@@ -30,7 +33,7 @@
     try {
       const items = collect();
       if (!items.length) return;
-      const r = await browser.runtime.sendMessage({ type: "lookup", lines: items.map(({ text, profile }) => ({ text, profile })) });
+      const r = await browser.runtime.sendMessage({ type: "lookup", lines: items.map(({ text, profile, url }) => ({ text, profile, url })) });
       if (!r) return;
       if (r.empty) {
         if (told) return;
@@ -45,9 +48,11 @@
         seen.add(it.e);
         const f = r.results[i];
         if (!f) return;
-        const node = EJBBadge.fromLookup(f);
+        const ask = f.status === "many" && r.exactNames && (it.title || it.url);
+        if (f.by === "link") f.note = "Scholar shortened this name. The ISSN in the paper's link confirmed the journal.";
+        const node = ask ? EJBBadge.waiting() : EJBBadge.fromLookup(f);
         it.e.after(node);
-        if (f.status === "many" && r.exactNames && it.title) nameIt(it, f, node).catch(e => console.error("Econ Journal Badge:", e));
+        if (ask) nameIt(it, f, node);
       });
     } catch (e) { console.error("Econ Journal Badge:", e); }
     finally { running = false; if (again) { again = false; run(); } }

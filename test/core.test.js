@@ -41,3 +41,14 @@ test('abbreviations',()=>{const f=v=>{const r=E.lookup(ix,v);return [r.status,(r
  A.equal(f('Journal of Development Economic')[0],'none');A.equal(f('American Journal of Agriculture Economics')[0],'none');
  A.equal(E.search(ix,'AJAE')[0].t,'American Journal of Agricultural Economics');A.equal(E.search(ix,'j dev econ')[0].t,'Journal of Development Economics')});
 test('packing keeps everything',()=>{const d=E.parseScimago(E.parseCSV(csv)),u=E.unpack(JSON.parse(JSON.stringify(E.pack(d,5))));A.equal(u.at,5);for(let i=0;i<d.rows.length;i++){const {ty,...r}=d.rows[i];A.deepEqual(u.rows[i],r)}});
+test('paper links',()=>{const D=E.doiFromUrl;
+ A.equal(D('https://www.pnas.org/doi/abs/10.1073/pnas.1806645115'),'10.1073/pnas.1806645115');A.equal(D('https://www.jstor.org/stable/1242280'),'10.2307/1242280');
+ A.equal(D('https://www.aeaweb.org/articles?id=10.1257/aer.20130456'),'10.1257/aer.20130456');A.equal(D('https://onlinelibrary.wiley.com/doi/pdf/10.1111/ajae.12345'),'10.1111/ajae.12345');
+ A.equal(D('https://link.springer.com/article/10.1007/s11129-012-9119-6'),'10.1007/s11129-012-9119-6');A.equal(D('https://link.springer.com/content/pdf/10.1007/s11129-012-9119-6.pdf'),'10.1007/s11129-012-9119-6');
+ A.equal(D('https://www.tandfonline.com/doi/abs/10.1080%2F00220388.2020.1'),'10.1080/00220388.2020.1');A.equal(D('https://academic.oup.com/ajae/article-abstract/69/2/349/64364'),null);A.equal(D(''),null);
+ const r=E.withUrl(E.lookup(ix,'Food …'),'https://www.sciencedirect.com/science/article/pii/S0306919217300076');A.equal(r.hits[0].t,'Food Policy');
+ const m=E.lookup(ix,'Journal of …');A.equal(E.withUrl(m,'https://www.sciencedirect.com/science/article/pii/S0306919217300076').status,'many')});
+test('titles spelled slightly differently',()=>{const w=t=>[{title:[t],'container-title':['American Journal of Agricultural Economics'],issued:{'date-parts':[[1987,5]]}}];
+ const q={venue:'American …',title:'Fertilization under uncertainty: an analysis based on producer yield expectations',year:1987};
+ A.equal(E.fromWorks(ix,q,w('Fertilization under Uncertainty: An Analysis Based on Producer Yield Expectation')).j.t,'American Journal of Agricultural Economics');
+ A.equal(E.fromWorks(ix,q,w('Fertilization under risk: an experiment based on producer price expectations')),null)});

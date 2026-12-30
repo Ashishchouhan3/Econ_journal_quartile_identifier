@@ -231,18 +231,49 @@
     return { status: hits.length === 1 ? "likely" : "many", hits, total: hits.length };
   }
 
-  /* Picks the journal from Crossref's answer. The title, the year and the visible part of the name must all agree. */
+  /* Many paper links hold the DOI, and ScienceDirect links hold the ISSN. */
+  function doiFromUrl(url) {
+    let u = String(url || "");
+    try { u = decodeURIComponent(u); } catch (e) { /* keep it as it is */ }
+    const js = u.match(/^https?:\/\/(?:www\.)?jstor\.org\/stable\/(?:pdf\/)?(\d+)(?:\.pdf)?(?:[?#]|$)/);
+    if (js) return "10.2307/" + js[1];
+    const m = u.match(/\b10\.\d{4,9}\/[^\s?#&,]+/);
+    return m ? m[0].replace(/\/(full|abstract|pdf|epdf|html|meta|summary)(\/.*)?$/i, "").replace(/(\.(pdf|html?))+$/i, "").replace(/[.\/]+$/, "").toLowerCase() : null;
+  }
+  function issnsFromUrl(url) {
+    const u = String(url || ""), pii = u.match(/sciencedirect\.com\/.*\bpii\/S(\d{7}[\dX])/i);
+    return [...(pii ? [pii[1].toUpperCase()] : []), ...issns((u.match(/\b\d{4}-\d{3}[\dxX]\b/g) || []).join(" "))];
+  }
+  /* Settles a shortened name from the link alone, when the ISSN in it belongs to one of the journals that fit. */
+  function withUrl(r, url) {
+    if (r.status !== "many" && r.status !== "likely") return r;
+    const is = issnsFromUrl(url), j = is.length && r.hits.find(h => h.is.some(i => is.includes(i)));
+    return j ? { status: "exact", hits: [j], total: 1, by: "link" } : r;
+  }
+
+  /* Same title, allowing for small spelling differences and a missing subtitle. */
+  function sameTitle(a, b) {
+    if (a === b || (a.length >= 12 && b.startsWith(a + " ")) || (b.length >= 12 && a.startsWith(b + " "))) return true;
+    const x = a.split(" "), y = b.split(" ");
+    if (Math.min(x.length, y.length) < 5) return false;
+    const left = [...y], near = (p, q) => p === q || (Math.min(p.length, q.length) >= 4 && Math.abs(p.length - q.length) <= 2 && (p.startsWith(q) || q.startsWith(p)));
+    const same = x.filter(p => { const k = left.findIndex(q => near(p, q)); if (k < 0) return false; left.splice(k, 1); return true; }).length;
+    return same / Math.max(x.length, y.length) >= 0.9;
+  }
+
+  /* Picks the journal from Crossref's answer. The title, the year and the visible part of the name must all agree.
+     With a DOI (sure) the paper is already known, so only the name has to. */
   function fromWorks(index, q, items) {
     const t = norm(String(q.title).replace(/\u2026|\.\.\./g, " "));
-    if (t.length < 12) return null;
+    if (!q.sure && t.length < 12) return null;
     const hits = lookup(index, q.venue).hits || [], found = new Map();
     const plain = s => String(s || "").replace(/&amp;/g, "&");
     const cut = q.venue.split(/\u2026|\.\.\./).map(norm).filter(Boolean);
     for (const w of items || []) {
       const wt = norm(plain((w.title || [])[0]).replace(/<[^>]*>/g, ""));
-      if (!(wt === t || (wt.length >= 12 && (wt.startsWith(t + " ") || t.startsWith(wt + " "))))) continue;
+      if (!q.sure && !(wt && sameTitle(wt, t))) continue;
       const y = ((w.issued || {})["date-parts"] || [[]])[0][0];
-      if (q.year && y && Math.abs(y - q.year) > 2) continue;
+      if (!q.sure && q.year && y && Math.abs(y - q.year) > 2) continue;
       const names = (w["container-title"] || []).map(plain), is = issns((w.ISSN || []).join(" "));
       const j = hits.find(h => h.is.some(i => is.includes(i))) || hits.find(h => names.some(n => norm(n) === norm(h.t)));
       if (j) found.set(j.t, { j });
@@ -271,7 +302,7 @@
     return { t: j.t, is: j.is, id: j.id, s: j.s, h: j.h, cd: j.cd, n: j.n, p: j.p, co: j.co, oa: j.oa, ca: j.ca, pos: j.pos, ab: j.ab || "", fo: j.fo || "", only: !!j.only, head: headline(j), hasAbdc: index.hasAbdc, year: index.year, abdcYear: index.abdcYear };
   }
 
-  const api = { ECON, ECON_MISC, FINANCE, norm, parseCSV, parseScimago, parseABDC, headline, buildIndex, lookup, fromWorks, search, view, pack, unpack, venueFromResult, venueFromProfile };
+  const api = { ECON, ECON_MISC, FINANCE, norm, parseCSV, parseScimago, parseABDC, headline, buildIndex, lookup, fromWorks, withUrl, doiFromUrl, search, view, pack, unpack, venueFromResult, venueFromProfile };
   root.EJB = api;
   if (typeof module !== "undefined") module.exports = api;
 })(typeof globalThis !== "undefined" ? globalThis : this);

@@ -68,6 +68,8 @@ var EJBBadge = (() => {
     return w;
   }
 
+  function waiting() { const w = el("div", "ejb"); w.append(el("span", "ejb-pill ejb-missing", "Finding the full journal name\u2026")); return w; }
+
   function fromLookup(r) {
     if (r.status === "none") { const w = el("div", "ejb"); w.append(el("span", "ejb-pill ejb-missing", r.full ? "Not listed \u00b7 " + r.full : "Not listed")); w.title = `"${r.venue}" is not in your Scimago or ABDC file`; return w; }
     if (r.status === "exact") return badge(r.hits[0], { note: r.note });
@@ -80,8 +82,9 @@ var EJBBadge = (() => {
       if (list) { list.remove(); list = null; }
       else {
         list = el("div", "ejb-panel");
+        list.append(el("div", "ejb-note", `Scholar shows only "${r.venue}". ${r.why ? r.why + " " : ""}These are possible journals, economics first.`));
         for (const j of r.hits) { const d = el("div", "ejb-cand"); d.append(el("div", "ejb-title", j.t), badge(j)); list.append(d); }
-        if (r.total > r.hits.length) list.append(el("div", "ejb-dim", `${r.total - r.hits.length} more fit this name`));
+        if (r.total > r.hits.length) list.append(el("div", "ejb-dim", `${r.total - r.hits.length} more`));
         w.append(list);
       }
       b.textContent = list ? "\u2212" : "+"; b.setAttribute("aria-expanded", String(!!list));
@@ -89,5 +92,5 @@ var EJBBadge = (() => {
     w.append(el("span", "ejb-pill ejb-missing", `? ${r.total} journals fit this name`), b);
     return w;
   }
-  return { badge, fromLookup, pill, el, num };
+  return { badge, fromLookup, waiting, pill, el, num };
 })();

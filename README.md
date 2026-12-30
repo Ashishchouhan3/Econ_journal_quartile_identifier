@@ -1,57 +1,57 @@
 # Econ Journal Badge
 
-A Firefox extension that shows how a journal ranks in economics, next to each result on Google Scholar.
+See how a journal ranks **in economics** while you search Google Scholar. A Firefox extension.
 
-`Econ Q1 · SJR 23.49 · ABDC A*`
+Each result gets a small colored badge:
 
-Q1 is green, Q2 yellow, Q3 orange and Q4 red. The quartile is the one for Economics and Econometrics, not the journal's best quartile in any field. The **+** button shows the quartile and position in every field, H-index, citations per document, publisher, open access status and a link to Scimago.
+> **Econ Q1 · SJR 23.49 · ABDC A\***
+
+- **Econ Q1** is the Scimago quartile in *Economics and Econometrics*. Many tools show a journal's best quartile in any field, which can come from outside economics.
+- **SJR** is the Scimago score.
+- **ABDC** is the rating from the Australian Business Deans Council.
+
+Press **+** for the quartile and position in every field, H-index, citations per document, ISSN, publisher and open access status.
 
 ## Install
 
-1. Open this page in Firefox (version 140 or later).
-2. Click [**Install the latest version**](../../releases/latest/download/econ-journal-badge.xpi) and accept the prompts.
+1. Open this page in Firefox 140 or later.
+2. Click **[Install the latest version](../../releases/latest/download/econ-journal-badge.xpi)** and accept the prompts.
 
-That is all. Search Google Scholar and the badges appear. The Scimago list is built in, and the ABDC list is fetched from abdc.edu.au in the background. The extension stays installed after a restart and updates itself.
+There is nothing to set up. It updates itself.
 
-## Reading the badge
+## What the badges mean
 
-| Badge | Meaning |
+| You see | It means |
 |---|---|
-| `Econ Q1` | Quartile in Economics and Econometrics |
-| `Econ misc Q1` | Scimago lists the journal under Economics, Econometrics and Finance (miscellaneous), as with the American Economic Journals |
-| `Finance Q1` | Listed under Finance, not Economics and Econometrics |
-| `Not in Econ` | Ranked in other fields only. The best one is shown |
-| Dashed border | Scholar shortened or abbreviated the name and only one listed journal fits |
-| `? 3 journals fit this name` | Several fit. Press + to see them |
-| `Not listed` | The name is in neither Scimago nor ABDC |
+| 🟩 Q1 🟨 Q2 🟧 Q3 🟥 Q4 | Quartile in economics |
+| `Econ misc` or `Finance` | Not in Economics and Econometrics, but in one of Scimago's two neighboring categories. The American Economic Journals are in `Econ misc` |
+| ⬜ `Not in Econ` | Ranked only in other fields. The best one is shown |
+| Dashed border | Matched from a shortened or abbreviated name |
+| `?` | The name is cut short and the journal could not be confirmed. Press **+** for the possibilities |
+| `Not listed` | In neither Scimago nor ABDC, such as most working papers |
 
-## How names are matched
+## Look up any journal
 
-Full names and abbreviations such as `Am. J. Agric. Econ.` are matched on your computer. When Scholar cuts a name so short that several journals fit, the extension asks [Crossref](https://www.crossref.org) for the paper and matches the journal by ISSN. The title, year and visible part of the name must all agree, otherwise you see a `?`. The toolbar search also takes an ISSN or initials such as `AJAE`.
+Click the toolbar icon and type a name, an abbreviation (`J Dev Econ`), initials (`AJAE`) or an ISSN. **All journals and data files** opens a table you can filter by field, quartile and ABDC rating.
 
-## Keeping the rankings current
+## Common questions
 
-New Scimago rankings arrive with new versions of the extension. Whenever you open a Scimago ranking page, the extension also compares it with your list and offers to update it if Scimago has something newer. A red **!** on the toolbar icon means a newer ranking is out or should be by now. New ABDC lists are looked for every 30 days.
+**Scholar cuts off journal names. How are they identified?**
+From the ISSN or DOI in the paper's link where there is one, otherwise by finding the paper on [Crossref](https://www.crossref.org). This can take a few seconds.
 
-## Privacy
+**How current are the rankings?**
+A new Scimago year arrives as an update to the extension. A red **!** on the toolbar icon means a newer ranking is out or due. The ABDC list is checked every 30 days.
 
-- **Crossref** receives the title and first author of a paper when its journal name is too short to identify. You can turn this off on the extension's data page.
-- **abdc.edu.au** is contacted to fetch the ABDC list.
-- Firefox contacts GitHub for new versions.
+**What leaves my computer?**
+When a name is cut short, the paper's DOI or title goes to Crossref. You can turn this off on the data page. The ABDC list is fetched from abdc.edu.au, and updates come from GitHub. Nothing is sent to the author.
 
-Nothing else leaves your computer, and nothing is sent to the author of this extension.
+**A badge is wrong or missing.**
+Please open an [issue](../../issues) with the line as Scholar shows it.
 
-## Releasing a new version
+## Sources
 
-The release runs on GitHub and needs two repository secrets, `AMO_JWT_ISSUER` and `AMO_JWT_SECRET`, from <https://addons.mozilla.org/developers/addon/api/key/>. 
+SCImago, (n.d.). SJR — SCImago Journal & Country Rank [Portal]. Retrieved from https://www.scimagojr.com. Used for non-commercial purposes.
 
-- **New Scimago year:** download the CSV from Scimago with all subject areas selected and upload it to the top folder of this repository. The list is rebuilt, the version number goes up and a release follows.
-- **Code change:** raise `version` in `src/manifest.json` and commit to `main`. Mozilla signs each version number only once.
+ABDC Journal Quality List, [Australian Business Deans Council](https://abdc.edu.au/abdc-journal-quality-list/). Not included in this repository.
 
-## Data
-
-Journal rankings come from SCImago, (n.d.). SJR — SCImago Journal & Country Rank [Portal]. Retrieved from https://www.scimagojr.com. They may be used for non-commercial purposes with citation, so please keep this extension free.
-
-The ABDC Journal Quality List belongs to the Australian Business Deans Council and is not included here. Each browser fetches it from the ABDC's own website.
-
-This project is not affiliated with SCImago, the ABDC, Crossref or Google.
+This project is not affiliated with SCImago, the ABDC, Crossref or Google. To release a new version, see [scripts/README.md](scripts/README.md).
